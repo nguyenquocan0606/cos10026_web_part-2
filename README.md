@@ -4,7 +4,7 @@ COS10026 Applied Web Project, Part 2: Server-Side & Dynamic Web Programming. Edb
 
 Part 2 turns the static Part 1 site into a dynamic PHP and MySQL web application: shared page parts are PHP includes, job listings and team details load from the database, applications are validated on the server and stored as Expressions of Interest (EOIs), and a login-protected manager page lets HR query and update them.
 
-> **Status:** Part 2 is in progress. Items marked *(planned)* are not built yet; see the [Jira board](https://soulknightprequel15.atlassian.net/jira/software/projects/CGW/boards/3) for current progress.
+> **Status:** all Part 2 features are built; final testing and submission are in progress. See the [Jira board](https://soulknightprequel15.atlassian.net/jira/software/projects/CGW/boards/3) for current progress.
 
 ## Project links
 
@@ -41,8 +41,8 @@ Part 2 turns the static Part 1 site into a dynamic PHP and MySQL web application
 - `search.php`: job search results from the header search bar.
 - `apply.php`: application form posting to `process_eoi.php`; browser validation is disabled.
 - `process_eoi.php`: validates and sanitises the application on the server, creates the `eoi` table if missing, saves the EOI and shows its EOInumber. Cannot be opened directly.
-- `about.php`: team details and Part 1 and Part 2 contributions loaded from the `about` table. *(planned)*
-- `login.php` / `logout.php`: manager sign-in and sign-out, with a temporary lock after 3 failed attempts.
+- `about.php`: team details, Part 1 and Part 2 contributions and fun facts, all loaded from the `about` table, plus the Part 2 task schedule.
+- `login.php` / `logout.php`: manager sign-in and sign-out. After 3 wrong passwords the account is locked for 5 minutes.
 - `manage.php`: login-protected HR page to list EOIs (all, by job reference, by first and/or last name), change an EOI's status, delete all EOIs for a job reference, and sort results. Linked from the footer as "Manager login".
 
 ### Shared code
@@ -71,16 +71,24 @@ All four tables are merged into one file for submission: [`sql/cos10026_web.sql`
 
 ## Security
 
-- All form validation happens on the server; input is trimmed, has slashes stripped and is HTML-escaped before use.
-- Database queries use prepared statements.
-- Passwords are stored as bcrypt hashes and checked with `password_verify()`.
-- `manage.php` requires a logged-in session, and accounts lock temporarily after 3 failed logins.
+- All form validation happens on the server. Input is trimmed and has slashes stripped before it is checked, and every value is HTML-escaped when it is shown on a page.
+- Every query that uses input is a prepared statement.
+- Passwords are stored only as bcrypt hashes and checked with `password_verify()`. A wrong username and a wrong password give the same message.
+- `manage.php` requires a logged-in session. The session ID is renewed at login, and logging out destroys the session and its cookie.
+- After 3 wrong passwords the account is locked for 5 minutes.
+- The login form and the manager's forms carry a CSRF token.
 - The minimum requirements use no JavaScript.
 
 ## Notes
 
 The email address `careers@edbridge.example` is a fictional demonstration contact. The application form is for assessment testing, not real recruitment.
 
-## Credits
+## Credits and GenAI use
 
-OpenAI Codex assisted with drafting and editing webpage content and CSS logo cropping in Part 1. The logo and brand intro video were generated using Gemini Argon.
+| Tool | Part | Used for |
+| --- | --- | --- |
+| [OpenAI Codex](https://openai.com/codex/) | Part 1 | Drafting and editing webpage content, and CSS logo cropping |
+| [Gemini](https://gemini.google.com/) (Argon) | Part 1 | Generating the Edbridge logo and brand intro video |
+| [Claude](https://www.anthropic.com/claude) (Anthropic) | Part 2 | Assisting with the CSRF protection on the login and manager forms (Tran Trung Tin) |
+
+The AI output was later evaluated and tested before it was merged. Team details and task information were supplied by W3bb.
