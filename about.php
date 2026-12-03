@@ -221,7 +221,7 @@ if ($conn) {
               <th scope="row">6. Test and submit</th>
               <td>README, GenAI credits and final Part 2 contributions (NOP-6, ABT-8)</td>
               <td>Tran Trung Tin</td>
-              <td>To do</td>
+              <td>In progress</td>
             </tr>
             <tr>
               <th scope="row">6. Test and submit</th>
