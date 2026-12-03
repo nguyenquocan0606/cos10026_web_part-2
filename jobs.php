@@ -1,17 +1,9 @@
 <?php
-require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/functions.php';
 
-
-// Database connecion
-$conn = new mysqli($host, $user, $pwd, $sql_db);
-
-if ($conn->connect_error) {
-    die('Database connection failed: ' .
-        htmlspecialchars($conn->connect_error, ENT_QUOTES, 'UTF-8'));
-}
-
-$conn->set_charset('utf8mb4');
+// Database connection through the shared helper, which reads settings.php.
+// If it fails, the page still loads and shows a friendly message; the details go to the error log.
+$conn = dbConnect();
 
 
 // Read and search and filter inputs
@@ -59,7 +51,7 @@ if ($salaryMin !== null && $salaryMax !== null && $salaryMin > $salaryMax) {
 $getOptions = function (string $column) use ($conn): array {
     $allowedColumns = ['employment_type', 'location', 'category'];
 
-    if (!in_array($column, $allowedColumns, true)) {
+    if ($conn === null || !in_array($column, $allowedColumns, true)) {
         return [];
     }
 
@@ -140,27 +132,46 @@ if (!empty($conditions)) {
 }
 
 
+// Bind types for the filter values: salaries are numbers, everything else is text.
+$filterTypes = '';
+foreach ($params as $param) {
+    $filterTypes .= (is_float($param) || is_int($param)) ? 'd' : 's';
+}
+
+/**
+ * Prepare, bind and run one jobs query.
+ * Returns the result set, or null (and logs why) if any step failed.
+ */
+$runJobsQuery = static function (mysqli $conn, string $sql, string $types, array $values): ?mysqli_result {
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        error_log('Jobs query could not be prepared: ' . $conn->error);
+        return null;
+    }
+    if ($values) {
+        $stmt->bind_param($types, ...$values);
+    }
+    if (!$stmt->execute()) {
+        error_log('Jobs query failed: ' . $stmt->error);
+        $stmt->close();
+        return null;
+    }
+    $result = $stmt->get_result();
+    $stmt->close();
+    return $result ?: null;
+};
+
 // Count matching jobs
-$countSql = "SELECT COUNT(*) AS total_jobs FROM jobs" . $whereSql;
-$countStmt = $conn->prepare($countSql);
+$totalJobs = 0;
+$jobs = null; // null means the jobs could not be read
+$countResult = $conn === null
+    ? null
+    : $runJobsQuery($conn, "SELECT COUNT(*) AS total_jobs FROM jobs" . $whereSql, $filterTypes, $params);
 
-if (!$countStmt) {
-    die('Count query preparation failed: ' .
-        htmlspecialchars($conn->error, ENT_QUOTES, 'UTF-8'));
+if ($countResult !== null) {
+    $totalJobs = (int)$countResult->fetch_assoc()['total_jobs'];
+    $countResult->free();
 }
-
-if (!empty($params)) {
-    $countStmt->execute($params);
-} else {
-    $countStmt->execute();
-}
-
-$countResult = $countStmt->get_result();
-$countRow = $countResult->fetch_assoc();
-$totalJobs = (int)$countRow['total_jobs'];
-
-$countResult->free();
-$countStmt->close();
 
 
 // Pagination
@@ -176,48 +187,23 @@ $page = min($page, $totalPages);
 $offset = ($page - 1) * $jobsPerPage;
 
 
-// Retrieve jobs for current page
-$sql = "SELECT *
-        FROM jobs" . $whereSql . "
-        ORDER BY job_reference ASC
-        LIMIT ? OFFSET ?";
-
-$stmt = $conn->prepare($sql);
-
-if (!$stmt) {
-    die('Job query preparation failed: ' .
-        htmlspecialchars($conn->error, ENT_QUOTES, 'UTF-8'));
-}
-
-// Bind filter values and pagination values.
-// LIMIT and OFFSET are integers; filter values are strings except salary values.
-$types = '';
-$executeParams = [];
-
-foreach ($params as $param) {
-    if (is_float($param) || is_int($param)) {
-        $types .= 'd';
-    } else {
-        $types .= 's';
+// Retrieve jobs for the current page. LIMIT and OFFSET are bound as integers.
+if ($countResult !== null) {
+    $result = $runJobsQuery(
+        $conn,
+        "SELECT * FROM jobs" . $whereSql . " ORDER BY job_reference ASC LIMIT ? OFFSET ?",
+        $filterTypes . 'ii',
+        array_merge($params, [$jobsPerPage, $offset])
+    );
+    if ($result !== null) {
+        $jobs = $result->fetch_all(MYSQLI_ASSOC);
+        $result->free();
     }
-    $executeParams[] = $param;
 }
 
-$types .= 'ii';
-$executeParams[] = $jobsPerPage;
-$executeParams[] = $offset;
-
-$stmt->execute($executeParams);
-
-$result = $stmt->get_result();
-$jobs = [];
-
-while ($row = $result->fetch_assoc()) {
-    $jobs[] = $row;
+if ($conn !== null) {
+    $conn->close();
 }
-
-$result->free();
-$stmt->close();
 
 
 // Preserve filters during pagination
@@ -250,7 +236,7 @@ foreach ([
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
-    <link rel="stylesheet" href="styles/styles.css">
+    <link rel="stylesheet" href="styles/style.css">
 </head>
 
 <body>
@@ -337,7 +323,7 @@ foreach ([
             </p>
         </div>
 
-        <?php if (!empty($jobs)) { ?>
+        <?php if ($jobs === null || !empty($jobs)) { ?>
             <?php displayJobListings($jobs); ?>
         <?php } else { ?>
             <p class="job-no-results">
@@ -375,7 +361,6 @@ foreach ([
 
 <?php include __DIR__ . '/footer.inc'; ?>
 
-<?php $conn->close(); ?>
 
 </body>
 </html>

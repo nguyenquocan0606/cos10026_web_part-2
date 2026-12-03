@@ -73,7 +73,7 @@
 body {
   margin: 0;
   background-color: var(--paper);
-  background-image: url("../img/hero-pattern-dark.svg");
+  background-image: url("images/hero-pattern-dark.svg");
   background-repeat: repeat;
   background-size: 160px 160px;
   color: var(--ink);
@@ -82,7 +82,7 @@ body {
 }
 
 :root:has(#theme-toggle:checked) body {
-  background-image: url("../img/hero-pattern.svg");
+  background-image: url("images/hero-pattern.svg");
 }
 
 h1, h2 { font-family: var(--font-display); font-weight: 600; }
@@ -620,6 +620,16 @@ nav a[aria-current="page"] {
     gap: 1.5rem;
   }
 
+  /* The job cards are a grid, so stack them in one column on phones. */
+  .a1_job_container {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .a1_name_job {
+    overflow-wrap: anywhere;
+  }
+
 }
 
 
@@ -1026,6 +1036,34 @@ nav a[aria-current="page"] {
 .jobs-filter-clear:hover {
   border-color: var(--brand);
   background-color: var(--brand-tint);
+}
+
+/* Filter fields never grow wider than the panel (long location names). */
+.job-filter-form select,
+.job-filter-form input {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+/* Phones: the panel uses the full width and each field gets its own line. */
+@media (max-width: 700px) {
+  .job-filter-section {
+    width: 100%;
+  }
+
+  .job-filter-form select,
+  .job-filter-form input {
+    width: 100%;
+  }
+
+  .jobs-salary-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .jobs-filter-actions {
+    flex-wrap: wrap;
+    justify-content: stretch;
+  }
 }
 
 /* Job Listing Pagination */

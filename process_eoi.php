@@ -232,7 +232,7 @@ unset($_SESSION['eoi_errors'], $_SESSION['eoi_old']);
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Fraunces:opsz,wght@9..144,600&amp;display=swap">
-  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/style.css">
 </head>
 <body class="apply-page">
 <?php include __DIR__ . '/header.inc'; ?>
