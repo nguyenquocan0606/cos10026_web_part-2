@@ -202,3 +202,38 @@ function safeOutput($value): string
 {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
+
+/**
+ * Start the session with the same cookie settings on every page that uses it
+ * (apply.php, process_eoi.php and the login pages through auth.php).
+ */
+function startSession(): void
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_set_cookie_params([
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        session_start();
+    }
+}
+
+/*
+ * Choices on the application form. apply.php builds the form from these lists
+ * and process_eoi.php only accepts these values, so the two always match.
+ * Keys are used in the HTML ids (gender_male, skill_html, ...).
+ */
+const EOI_GENDERS = [
+    'male'       => 'Male',
+    'female'     => 'Female',
+    'other'      => 'Other',
+    'prefer_not' => 'Prefer not to say',
+];
+const EOI_STATES = ['VIC', 'NSW', 'QLD', 'NT', 'WA', 'SA', 'TAS', 'ACT'];
+const EOI_SKILLS = [
+    'html'       => 'HTML',
+    'css'        => 'CSS',
+    'javascript' => 'JavaScript',
+    'php'        => 'PHP',
+    'mysql'      => 'MySQL',
+];
