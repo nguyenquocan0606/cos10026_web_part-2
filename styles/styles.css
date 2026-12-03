@@ -1185,7 +1185,7 @@ nav a[aria-current="page"] {
   gap: 0.75rem;
 }
 
-.manage-page label {
+.manage-page main label {
   display: block;
   margin-bottom: 0.3rem;
   font-weight: 700;
@@ -1226,7 +1226,7 @@ nav a[aria-current="page"] {
 }
 
 .manage-page main button:hover { background: var(--brand-strong); }
-.manage-page main .manage-danger { background: var(--danger); color: var(--paper-raised); }
+.manage-page main .manage-danger { background: var(--accent-text); color: var(--on-brand); }
 .manage-page main .manage-danger:hover { background: var(--accent); }
 .manage-cancel { margin-left: 0.75rem; font-weight: 700; }
 
