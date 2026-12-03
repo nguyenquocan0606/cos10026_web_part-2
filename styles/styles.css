@@ -25,6 +25,10 @@
 
     --col-strong: #E7EBF1;
 
+    /* Errors and destructive actions (manage page messages and delete confirm) */
+    --danger: #B3261E;
+    --danger-tint: #FCE8E6;
+
     /* Fonts */
     --font-display: "Fraunces", Georgia, serif;
     --font-sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
@@ -54,6 +58,12 @@
     --accent-text: #F0F2F5;
     --on-sun: #111111;
     --focus: #DCE1E8;
+
+    --col-strong: #242424;
+
+    /* Errors and destructive actions */
+    --danger: #F2B8B5;
+    --danger-tint: #3A1E1D;
 }
 
 
