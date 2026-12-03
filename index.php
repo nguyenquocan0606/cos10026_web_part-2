@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . '/functions.php';
 
@@ -23,7 +22,6 @@ if ($conn) {
     $conn->close();
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,46 +34,6 @@ if ($conn) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Fraunces:opsz,wght@9..144,600&amp;display=swap">
   <link rel="stylesheet" href="styles/styles.css">
-
-  <style>
-    .a1_table_job_stage {
-      width: 100%;
-      border: 1px solid var(--line-strong);
-      border-collapse: collapse;
-    }
-
-    .a1_table_job_stage caption {
-      text-align: left;
-      border: 1px solid var(--line-strong);
-      border-bottom: none;
-      padding: 0.5rem 1rem;
-      background-color: var(--paper-raised);
-    }
-
-    .a1_table_job_stage th,
-    .a1_table_job_stage td {
-      border: 1px solid var(--line-strong);
-      padding: 0.5rem 1rem;
-    }
-
-    .a1_table_job_stage th {
-      text-align: left;
-      background-color: var(--paper-raised);
-    }
-
-    .a1_table_highlight {
-      background-color: var(--paper-raised);
-    }
-
-    .a1_table_job_stage tr:hover td {
-      background-color: var(--brand-tint);
-    }
-
-    .a1_table_job_stage tbody tr:last-child th,
-    .a1_table_job_stage tbody tr:last-child td {
-      background-color: var(--paper-raised);
-    }
-  </style>
 </head>
 <body>
 
@@ -132,7 +90,8 @@ if ($conn) {
                       : 'GENERAL';
                 ?>
 
-                <div class="<?= $cardClass ?>">
+                <a class="<?= $cardClass ?>"
+                   href="jobs.php#job-<?= safeOutput(preg_replace('/[^A-Za-z0-9_-]/', '-', $job['job_reference'])) ?>">
                   <span class="a1_type_job">
                     <?= sprintf('%02d', $index + 1) ?>
                     / <?= safeOutput($category) ?>
@@ -143,11 +102,10 @@ if ($conn) {
                   <p class="a1_detail">
                     <?= safeOutput($job['tagline']) ?>
                   </p>
-                  <a href="jobs.php" class="a1_explore">
+                  <span class="a1_explore">
                     Explore role
-                  </a>
-
-                </div>
+                  </span>
+                </a>
               <?php endforeach; ?>
             <?php else: ?>
               <p>There are currently no open positions.</p>
@@ -218,7 +176,7 @@ if ($conn) {
 
           <table class="a1_table_job_stage">
 
-            <caption style="font-weight: bold;">
+            <caption>
               Edbridge hiring process, step by step
             </caption>
 

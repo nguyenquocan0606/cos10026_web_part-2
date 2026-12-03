@@ -14,6 +14,9 @@ $usernameValue = '';
 if (isset($_GET['logged_out'])) {
     $message = 'You have been logged out.';
     $messageClass = 'login-notice';
+} elseif (isset($_GET['timeout'])) {
+    $message = 'You were logged out after ' . SESSION_TIMEOUT_MINUTES . ' minutes of inactivity. Please log in again.';
+    $messageClass = 'login-notice';
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
