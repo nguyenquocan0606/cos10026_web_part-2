@@ -2,10 +2,8 @@
 require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/functions.php';
 
-// ==========================================
-// 1. DATABASE CONNECTION
-// ==========================================
 
+// Database connecion
 $conn = new mysqli($host, $user, $pwd, $sql_db);
 
 if ($conn->connect_error) {
@@ -15,10 +13,8 @@ if ($conn->connect_error) {
 
 $conn->set_charset('utf8mb4');
 
-// ==========================================
-// 2. READ SEARCH AND FILTER INPUTS
-// ==========================================
 
+// Read and search and filter inputs
 $readGetValue = static function (string $key): string {
     $value = $_GET[$key] ?? '';
     return is_scalar($value) ? trim((string)$value) : '';
@@ -58,10 +54,8 @@ if ($salaryMin !== null && $salaryMax !== null && $salaryMin > $salaryMax) {
     $salaryMax = null;
 }
 
-// ==========================================
-// 3. GET FILTER OPTIONS
-// ==========================================
 
+// Get filter options
 $getOptions = function (string $column) use ($conn): array {
     $allowedColumns = ['employment_type', 'location', 'category'];
 
@@ -92,10 +86,8 @@ $employmentOptions = $getOptions('employment_type');
 $locationOptions = $getOptions('location');
 $categoryOptions = $getOptions('category');
 
-// ==========================================
-// 4. BUILD SEARCH AND FILTER CONDITIONS
-// ==========================================
 
+// Build search and filter conditions
 $conditions = [];
 $params = [];
 
@@ -147,10 +139,8 @@ if (!empty($conditions)) {
     $whereSql = ' WHERE ' . implode(' AND ', $conditions);
 }
 
-// ==========================================
-// 5. COUNT MATCHING JOBS
-// ==========================================
 
+// Count matching jobs
 $countSql = "SELECT COUNT(*) AS total_jobs FROM jobs" . $whereSql;
 $countStmt = $conn->prepare($countSql);
 
@@ -172,10 +162,8 @@ $totalJobs = (int)$countRow['total_jobs'];
 $countResult->free();
 $countStmt->close();
 
-// ==========================================
-// 6. PAGINATION
-// ==========================================
 
+// Pagination
 $jobsPerPage = 3;
 $totalPages = max(1, (int)ceil($totalJobs / $jobsPerPage));
 
@@ -187,10 +175,8 @@ $page = (ctype_digit($pageInput) && (int)$pageInput > 0)
 $page = min($page, $totalPages);
 $offset = ($page - 1) * $jobsPerPage;
 
-// ==========================================
-// 7. RETRIEVE JOBS FOR CURRENT PAGE
-// ==========================================
 
+// Retrieve jobs for current page
 $sql = "SELECT *
         FROM jobs" . $whereSql . "
         ORDER BY job_reference ASC
@@ -221,7 +207,6 @@ $types .= 'ii';
 $executeParams[] = $jobsPerPage;
 $executeParams[] = $offset;
 
-// PHP 8.1+ supports passing the parameter values directly to execute().
 $stmt->execute($executeParams);
 
 $result = $stmt->get_result();
@@ -234,10 +219,8 @@ while ($row = $result->fetch_assoc()) {
 $result->free();
 $stmt->close();
 
-// ==========================================
-// 8. PRESERVE FILTERS DURING PAGINATION
-// ==========================================
 
+// Preserve filters during pagination
 $paginationParams = [];
 
 foreach ([
@@ -276,7 +259,7 @@ foreach ([
 
 <main class="jobs-page">
 
-    <!-- INTRODUCTION -->
+    <!-- Introduction -->
     <div class="jobs-intro-layout">
 
         <section class="jobs-intro" aria-labelledby="jobs-heading">
@@ -332,10 +315,10 @@ foreach ([
 
     </div>
 
-    <!-- FILTER PANEL -->
+    <!-- Filer panel -->
     <?php include __DIR__ . '/job-filter.php'; ?>
 
-    <!-- JOB RESULTS -->
+    <!-- Job results -->
     <section class="job-results" aria-labelledby="results-heading">
 
         <div class="job-results-heading">
@@ -367,7 +350,7 @@ foreach ([
 
     </section>
 
-    <!-- RESEARCH AND REFERENCES -->
+    <!-- Research & Reference -->
     <section class="job-sources" aria-labelledby="sources-heading">
         <h2 id="sources-heading">Research and References</h2>
 
