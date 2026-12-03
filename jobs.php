@@ -1,15 +1,7 @@
 <?php
 require_once __DIR__ . '/functions.php';
 
-$conn = dbConnect();
-if (!$conn) {
-    die('Job listings are currently unavailable. Please try again later.');
-}
-
-$result = $conn->query('SELECT * FROM jobs ORDER BY job_reference');
-if (!$result) {
-    die('Could not retrieve jobs: ' . safeOutput($conn->error));
-}
+$jobs = fetchJobs();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -52,7 +44,7 @@ if (!$result) {
     </aside>
 
     <!-- Displaying job listings dynamically -->
-    <?php displayJobListings($result); ?>
+    <?php displayJobListings($jobs); ?>
 
     <!-- Research and References -->
     <section class="job-sources" aria-labelledby="sources-heading">
@@ -71,10 +63,5 @@ if (!$result) {
 </main>
 
 <?php include __DIR__ . '/footer.inc'; ?>
-
-<?php
-$result->free();
-$conn->close();
-?>
 </body>
 </html>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Shared job-listing functions for jobs.php, search.php and index.php.
+ * Shared job-listing functions for jobs.php and search.php, and the helpers every page uses.
  */
 
 /**
@@ -35,22 +35,64 @@ function displayJobListItems($value): void
 }
 
 /**
- * Display jobs from a mysqli result.
- * Set $compact to true for the smaller job cards on the homepage.
- * The detailed listing is shared by jobs.php and search.php.
+ * Load jobs for jobs.php and search.php, ordered by job reference.
+ * With a search term, only jobs whose reference, title or description contains it.
+ * Returns the rows, or null (and logs why) when the database cannot be read.
  */
-function displayJobListings(mysqli_result $jobs, bool $compact = false): void
+function fetchJobs(string $term = ''): ?array
 {
-    if ($jobs->num_rows === 0) {
-        if ($compact) {
-            echo '<p class="no-jobs">No current positions are available.</p>';
-        } else {
-            echo '<p class="job-listing">No jobs found. Please try another search.</p>';
+    $conn = dbConnect();
+    if ($conn === null) {
+        return null;
+    }
+
+    $sql = 'SELECT * FROM jobs';
+    $params = [];
+    if ($term !== '') {
+        // Treat %, _ and ! as ordinary characters: ! is the LIKE escape character.
+        $pattern = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term) . '%';
+        $sql .= " WHERE job_reference LIKE ? ESCAPE '!'
+                     OR title LIKE ? ESCAPE '!'
+                     OR description LIKE ? ESCAPE '!'";
+        $params = [$pattern, $pattern, $pattern];
+    }
+    $sql .= ' ORDER BY job_reference';
+
+    $jobs = null;
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        error_log('Job query could not be prepared: ' . $conn->error);
+    } else {
+        if ($params) {
+            $stmt->bind_param('sss', ...$params);
         }
+        if ($stmt->execute()) {
+            $jobs = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } else {
+            error_log('Job query failed: ' . $stmt->error);
+        }
+        $stmt->close();
+    }
+    $conn->close();
+    return $jobs;
+}
+
+/**
+ * Print the detailed job listings shared by jobs.php and search.php.
+ * $jobs is the result of fetchJobs(); null means the database could not be read.
+ */
+function displayJobListings(?array $jobs): void
+{
+    if ($jobs === null) {
+        echo '<p class="job-listing">Job listings are currently unavailable. Please try again later.</p>';
+        return;
+    }
+    if (!$jobs) {
+        echo '<p class="job-listing">No jobs found. Please try another search.</p>';
         return;
     }
 
-    while ($job = $jobs->fetch_assoc()) {
+    foreach ($jobs as $job) {
         $reference = (string)($job['job_reference'] ?? '');
         $title = (string)($job['title'] ?? 'Untitled position');
         $category = (string)($job['category'] ?? '');
@@ -65,23 +107,6 @@ function displayJobListings(mysqli_result $jobs, bool $compact = false): void
         $safeJobId = safeOutput($jobId);
         $applyUrl = 'apply.php?job=' . rawurlencode($reference);
         $safeApplyUrl = safeOutput($applyUrl);
-
-        if ($compact) {
-            echo '<article class="job-card" id="' . $safeJobId . '">';
-            echo '<p class="job-reference">JOB REFERENCE: ' . $safeReference . '</p>';
-            if ($category !== '') {
-                echo '<p class="job-category">' . $safeCategory . '</p>';
-            }
-            echo '<h3><a href="jobs.php#' . $safeJobId . '">' . $safeTitle . '</a></h3>';
-            if ($tagline !== '') {
-                echo '<p>' . $safeTagline . '</p>';
-            } elseif ($description !== '') {
-                echo '<p>' . $safeDescription . '</p>';
-            }
-            echo '<p class="job-card-action"><a href="' . $safeApplyUrl . '">Apply for this role</a></p>';
-            echo '</article>';
-            continue;
-        }
 
         $salaryMin = (float)($job['salary_min'] ?? 0);
         $salaryMax = (float)($job['salary_max'] ?? 0);

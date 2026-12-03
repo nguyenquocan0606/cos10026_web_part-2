@@ -1,45 +1,9 @@
 <?php
 require_once __DIR__ . '/functions.php';
 
-$conn = dbConnect();
-if (!$conn) {
-    die('Job listings are currently unavailable. Please try again later.');
-}
-
-// Store user's input
-if (isset($_GET['q']) && is_string($_GET['q'])) {
-    $searchTerm = trim($_GET['q']);
-} else {
-    $searchTerm = '';
-}
-
-// Retreive all jobs if search bar empty
-if ($searchTerm === '') {
-    $result = $conn->query('SELECT * FROM jobs ORDER BY job_reference');
-    if (!$result) {
-        die('Search failed: ' . safeOutput($conn->error));
-    }
-} else {
-    // Treat apostrophes, percent signs and underscores as ordinary search characters
-    // The ! character is used as the LIKE escape character
-    $literalTerm = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $searchTerm);
-    $searchValue = '%' . $literalTerm . '%';
-
-    $sql = "SELECT * FROM jobs
-            WHERE job_reference LIKE ? ESCAPE '!'
-               OR title LIKE ? ESCAPE '!'
-               OR description LIKE ? ESCAPE '!'
-            ORDER BY job_reference";
-
-    $stmt = $conn->prepare($sql);
-    if (!$stmt) {
-        die('Search query could not be prepared: ' . safeOutput($conn->error));
-    }
-
-    $stmt->bind_param('sss', $searchValue, $searchValue, $searchValue);
-    $stmt->execute();
-    $result = $stmt->get_result();
-}
+// The search term from the header search bar; an empty search shows every job.
+$searchTerm = (isset($_GET['q']) && is_string($_GET['q'])) ? trim($_GET['q']) : '';
+$jobs = fetchJobs($searchTerm);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -68,17 +32,9 @@ if ($searchTerm === '') {
     </section>
 
     <!-- Display job listings dynamically -->
-    <?php displayJobListings($result); ?>
+    <?php displayJobListings($jobs); ?>
 </main>
 
 <?php include __DIR__ . '/footer.inc'; ?>
-
-<?php
-$result->free();
-if (isset($stmt) && $stmt instanceof mysqli_stmt) {
-    $stmt->close();
-}
-$conn->close();
-?>
 </body>
 </html>
