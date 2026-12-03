@@ -4,7 +4,7 @@ COS10026 Applied Web Project, Part 2: Server-Side & Dynamic Web Programming. Edb
 
 Part 2 turns the static Part 1 site into a dynamic PHP and MySQL web application: shared page parts are PHP includes, job listings and team details load from the database, applications are validated on the server and stored as Expressions of Interest (EOIs), and a login-protected manager page lets HR query and update them.
 
-> **Status:** all Part 2 features are built; final testing and submission are in progress. See the [Jira board](https://soulknightprequel15.atlassian.net/jira/software/projects/CGW/boards/3) for current progress.
+> **Status:** all Part 2 features are built and tested. See the [Jira board](https://soulknightprequel15.atlassian.net/jira/software/projects/CGW/boards/3) for the task history.
 
 ## Project links
 
@@ -29,7 +29,7 @@ Part 2 turns the static Part 1 site into a dynamic PHP and MySQL web application
 | --- | --- | --- | --- |
 | Tran Trung Tin | 106200136 | Jira setup, About page and shared footer | `about` and `users` tables, About page from the database, login and logout with account lockout, Jira, README |
 | Nguyen Quoc An | 105550652 | Home page, GitHub Pages deployment and final ZIP | Shared PHP includes, `settings.php` and helper functions, folder restructure, manager page, final SQL file and submission |
-| Nguyen Chi Hien | 106393625 | Jobs page and navigation/layout review | `jobs` table, Jobs and Home pages from the database, job search, styling review of new pages |
+| Nguyen Chi Hien | 106393625 | Jobs page and navigation/layout review | `jobs` table, Jobs and Home pages from the database, job search, filter panel and pagination, styling review of new pages |
 | Do Dinh Phu | 105559808 | Apply page and form validation | `eoi` table, apply form and `process_eoi.php` with server-side validation, final link and validator check |
 
 ## Files
@@ -37,7 +37,7 @@ Part 2 turns the static Part 1 site into a dynamic PHP and MySQL web application
 ### Pages
 
 - `index.php`: company introduction, hiring process and open jobs from the database.
-- `jobs.php`: job descriptions loaded from the `jobs` table.
+- `jobs.php`: job descriptions loaded from the `jobs` table, with a filter panel (keyword, employment type, location, category and salary range, checked on the server) and pagination at 3 jobs per page that keeps the chosen filters.
 - `search.php`: job search results from the header search bar.
 - `apply.php`: application form posting to `process_eoi.php`; browser validation is disabled.
 - `process_eoi.php`: validates and sanitises the application on the server, creates the `eoi` table if missing, saves the EOI and shows its EOInumber. Cannot be opened directly.
@@ -51,6 +51,7 @@ Part 2 turns the static Part 1 site into a dynamic PHP and MySQL web application
 - `settings.php`: database host, user, password (empty) and database name.
 - `functions.php`: job listing output, database connection, input sanitising and safe output helpers.
 - `auth.php`: session start, login check (`require_login()`), login lockout, logout and CSRF token helpers.
+- `job-filter.php`, `job-pagination.php`: the filter form and the page links, included by `jobs.php`.
 
 ### Database
 
@@ -65,8 +66,9 @@ All four tables are merged into one file for submission: [`sql/cos10026_web.sql`
 
 ### Assets
 
-- `styles/styles.css`: shared and page-specific styling.
-- `img/`: logo, cover image, group photo and the background patterns used by the CSS.
+- `styles/style.css`: shared and page-specific styling.
+- `styles/images/`: background patterns used by the CSS.
+- `images/`: logo, cover image and group photo.
 - `media/video.mp4`: brand introduction video.
 
 ## Security
