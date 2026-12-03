@@ -1,8 +1,11 @@
-
 <?php
+require_once __DIR__ . '/settings.php';
 require_once __DIR__ . '/functions.php';
 
-// Connect to the database.
+// ==========================================
+// 1. DATABASE CONNECTION
+// ==========================================
+
 $conn = new mysqli($host, $user, $pwd, $sql_db);
 
 if ($conn->connect_error) {
@@ -12,9 +15,10 @@ if ($conn->connect_error) {
 
 $conn->set_charset('utf8mb4');
 
-// Read search and filter values from the URL.
-// Only scalar values are accepted to avoid array-to-string warnings
-// from unexpected query strings such as ?q[]=example.
+// ==========================================
+// 2. READ SEARCH AND FILTER INPUTS
+// ==========================================
+
 $readGetValue = static function (string $key): string {
     $value = $_GET[$key] ?? '';
     return is_scalar($value) ? trim((string)$value) : '';
@@ -28,9 +32,7 @@ $category = $readGetValue('category');
 $salaryMinInput = $readGetValue('salary_min');
 $salaryMaxInput = $readGetValue('salary_max');
 
-// Validate salary inputs.
 $salaryError = '';
-
 $salaryMin = null;
 $salaryMax = null;
 
@@ -50,20 +52,18 @@ if ($salaryMaxInput !== '') {
     }
 }
 
-if ($salaryMin !== null && $salaryMax !== null &&
-    $salaryMin > $salaryMax) {
+if ($salaryMin !== null && $salaryMax !== null && $salaryMin > $salaryMax) {
     $salaryError = 'Minimum salary cannot exceed maximum salary.';
     $salaryMin = null;
     $salaryMax = null;
 }
 
-// Retrieve available filter options from the database.
+// ==========================================
+// 3. GET FILTER OPTIONS
+// ==========================================
+
 $getOptions = function (string $column) use ($conn): array {
-    $allowedColumns = [
-        'employment_type',
-        'location',
-        'category'
-    ];
+    $allowedColumns = ['employment_type', 'location', 'category'];
 
     if (!in_array($column, $allowedColumns, true)) {
         return [];
@@ -76,7 +76,6 @@ $getOptions = function (string $column) use ($conn): array {
             ORDER BY `$column` ASC";
 
     $result = $conn->query($sql);
-
     $options = [];
 
     if ($result) {
@@ -93,11 +92,13 @@ $employmentOptions = $getOptions('employment_type');
 $locationOptions = $getOptions('location');
 $categoryOptions = $getOptions('category');
 
-// Build the SQL conditions dynamically.
+// ==========================================
+// 4. BUILD SEARCH AND FILTER CONDITIONS
+// ==========================================
+
 $conditions = [];
 $params = [];
 
-// Search across several job-related fields.
 if ($searchTerm !== '') {
     $conditions[] = "(
         title LIKE ?
@@ -115,25 +116,21 @@ if ($searchTerm !== '') {
     }
 }
 
-// Filter by employment type.
 if ($employmentType !== '') {
     $conditions[] = "employment_type = ?";
     $params[] = $employmentType;
 }
 
-// Filter by location.
 if ($location !== '') {
     $conditions[] = "location = ?";
     $params[] = $location;
 }
 
-// Filter by job category.
 if ($category !== '') {
     $conditions[] = "category = ?";
     $params[] = $category;
 }
 
-// Filter by salary range.
 if ($salaryMin !== null) {
     $conditions[] = "salary_max >= ?";
     $params[] = $salaryMin;
@@ -144,13 +141,16 @@ if ($salaryMax !== null) {
     $params[] = $salaryMax;
 }
 
-// Combine all selected conditions using AND.
 $whereSql = '';
+
 if (!empty($conditions)) {
-    $whereSql = " WHERE " . implode(" AND ", $conditions);
+    $whereSql = ' WHERE ' . implode(' AND ', $conditions);
 }
 
-// Count all matching jobs before applying pagination.
+// ==========================================
+// 5. COUNT MATCHING JOBS
+// ==========================================
+
 $countSql = "SELECT COUNT(*) AS total_jobs FROM jobs" . $whereSql;
 $countStmt = $conn->prepare($countSql);
 
@@ -168,10 +168,14 @@ if (!empty($params)) {
 $countResult = $countStmt->get_result();
 $countRow = $countResult->fetch_assoc();
 $totalJobs = (int)$countRow['total_jobs'];
+
 $countResult->free();
 $countStmt->close();
 
-// Display three jobs on each page.
+// ==========================================
+// 6. PAGINATION
+// ==========================================
+
 $jobsPerPage = 3;
 $totalPages = max(1, (int)ceil($totalJobs / $jobsPerPage));
 
@@ -180,38 +184,62 @@ $page = (ctype_digit($pageInput) && (int)$pageInput > 0)
     ? (int)$pageInput
     : 1;
 
-// Keep the requested page within the available page range.
 $page = min($page, $totalPages);
 $offset = ($page - 1) * $jobsPerPage;
 
-// Limit & Offset
-$sql = "SELECT * FROM jobs" . $whereSql .
-       " ORDER BY job_reference ASC" .
-       " LIMIT " . (int)$jobsPerPage .
-       " OFFSET " . (int)$offset;
+// ==========================================
+// 7. RETRIEVE JOBS FOR CURRENT PAGE
+// ==========================================
 
-// Prepare and execute the paginated query.
+$sql = "SELECT *
+        FROM jobs" . $whereSql . "
+        ORDER BY job_reference ASC
+        LIMIT ? OFFSET ?";
+
 $stmt = $conn->prepare($sql);
 
 if (!$stmt) {
-    die('Query preparation failed: ' .
+    die('Job query preparation failed: ' .
         htmlspecialchars($conn->error, ENT_QUOTES, 'UTF-8'));
 }
 
-if (!empty($params)) {
-    $stmt->execute($params);
-} else {
-    $stmt->execute();
+// Bind filter values and pagination values.
+// LIMIT and OFFSET are integers; filter values are strings except salary values.
+$types = '';
+$executeParams = [];
+
+foreach ($params as $param) {
+    if (is_float($param) || is_int($param)) {
+        $types .= 'd';
+    } else {
+        $types .= 's';
+    }
+    $executeParams[] = $param;
 }
+
+$types .= 'ii';
+$executeParams[] = $jobsPerPage;
+$executeParams[] = $offset;
+
+// PHP 8.1+ supports passing the parameter values directly to execute().
+$stmt->execute($executeParams);
 
 $result = $stmt->get_result();
+$jobs = [];
 
-if (!$result) {
-    die('Could not retrieve jobs.');
+while ($row = $result->fetch_assoc()) {
+    $jobs[] = $row;
 }
 
-// Keep the active search and filters when the user changes page.
+$result->free();
+$stmt->close();
+
+// ==========================================
+// 8. PRESERVE FILTERS DURING PAGINATION
+// ==========================================
+
 $paginationParams = [];
+
 foreach ([
     'q' => $searchTerm,
     'employment_type' => $employmentType,
@@ -224,7 +252,6 @@ foreach ([
         $paginationParams[$key] = $value;
     }
 }
-$jobs = fetchJobs();
 ?>
 
 <!DOCTYPE html>
@@ -232,7 +259,6 @@ $jobs = fetchJobs();
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <meta name="description" content="Explore careers at Edbridge in accessible digital learning and educational technology.">
     <meta name="author" content="Edbridge Web Project Team">
 
@@ -240,10 +266,7 @@ $jobs = fetchJobs();
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
-
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Fraunces:opsz,wght@9..144,600&amp;display=swap">
     <link rel="stylesheet" href="styles/styles.css">
 </head>
 
@@ -253,11 +276,10 @@ $jobs = fetchJobs();
 
 <main class="jobs-page">
 
-    <!-- Aside -->
+    <!-- INTRODUCTION -->
     <div class="jobs-intro-layout">
 
         <section class="jobs-intro" aria-labelledby="jobs-heading">
-
             <p class="jobs-eyebrow" style="font-weight: 700;">
                 CAREERS AT EDBRIDGE
             </p>
@@ -280,11 +302,9 @@ $jobs = fetchJobs();
             <a class="jobs-apply-link" href="apply.php">
                 View application form
             </a>
-
         </section>
 
         <aside class="jobs-aside" aria-labelledby="inclusive-workplace">
-
             <h2 id="inclusive-workplace">
                 Learning should include everyone
             </h2>
@@ -308,23 +328,24 @@ $jobs = fetchJobs();
             <p>
                 <a href="apply.php">Continue to apply</a>
             </p>
-
         </aside>
 
     </div>
 
-    <!-- Filter panel -->
+    <!-- FILTER PANEL -->
     <?php include __DIR__ . '/job-filter.php'; ?>
 
-    <!-- Search results -->
+    <!-- JOB RESULTS -->
     <section class="job-results" aria-labelledby="results-heading">
 
         <div class="job-results-heading">
             <h2 id="results-heading">Available opportunities</h2>
+
             <p>
                 <?php echo $totalJobs; ?>
                 <?php echo $totalJobs === 1 ? 'job' : 'jobs'; ?>
                 found
+
                 <?php if ($totalJobs > 0) { ?>
                     <span class="job-results-page-info">
                         (Page <?php echo $page; ?> of <?php echo $totalPages; ?>)
@@ -333,31 +354,21 @@ $jobs = fetchJobs();
             </p>
         </div>
 
-        <?php displayJobListings($result); ?>
+        <?php if (!empty($jobs)) { ?>
+            <?php displayJobListings($jobs); ?>
+        <?php } else { ?>
+            <p class="job-no-results">
+                No job opportunities match your search.
+                Please try changing your keywords or filters.
+            </p>
+        <?php } ?>
 
         <?php include __DIR__ . '/job-pagination.php'; ?>
 
     </section>
-    <!-- Sidebar -->
-    <aside class="jobs-aside" aria-labelledby="inclusive-workplace">
-        <h2 id="inclusive-workplace">Learning should include everyone</h2>
-        <p>Edbridge welcomes applications from Aboriginal and Torres Strait Islander peoples and people from diverse backgrounds. We aim to create inclusive digital learning experiences and a respectful workplace.</p>
-        <h3>Before you apply</h3>
-        <ol>
-            <li>Read the job description.</li>
-            <li>Check the essential requirements.</li>
-            <li>Note the five-character job reference.</li>
-            <li>Complete the application form.</li>
-        </ol>
-        <p><a href="apply.php">Continue to apply</a></p>
-    </aside>
 
-    <!-- Displaying job listings dynamically -->
-    <?php displayJobListings($jobs); ?>
-
-    <!-- Research and References -->
+    <!-- RESEARCH AND REFERENCES -->
     <section class="job-sources" aria-labelledby="sources-heading">
-
         <h2 id="sources-heading">Research and References</h2>
 
         <ul>
@@ -375,18 +386,13 @@ $jobs = fetchJobs();
                 <p>Publisher: SEEK Australia.</p>
             </li>
         </ul>
-
     </section>
 
 </main>
 
 <?php include __DIR__ . '/footer.inc'; ?>
 
-<?php
-$result->free();
-$stmt->close();
-$conn->close();
-?>
+<?php $conn->close(); ?>
 
 </body>
 </html>
