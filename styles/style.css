@@ -25,6 +25,10 @@
 
     --col-strong: #E7EBF1;
 
+    /* Errors and destructive actions (manage page messages and delete confirm) */
+    --danger: #B3261E;
+    --danger-tint: #FCE8E6;
+
     /* Fonts */
     --font-display: "Fraunces", Georgia, serif;
     --font-sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
@@ -54,6 +58,12 @@
     --accent-text: #F0F2F5;
     --on-sun: #111111;
     --focus: #DCE1E8;
+
+    --col-strong: #242424;
+
+    /* Errors and destructive actions */
+    --danger: #F2B8B5;
+    --danger-tint: #3A1E1D;
 }
 
 
@@ -429,13 +439,25 @@ nav a[aria-current="page"] {
 
 .a1_fe_job,
 .a1_ui_ux_job {
-  display: inline-block;
+  width:100%;
   border: 1px solid var(--ink);
   border-top: 10px solid var(--brand-strong);
   border-radius: 20px;
   padding: 1rem;
   background-color: var(--paper);
   box-shadow: 0 4px 20px var(--on-sun);
+  /* The whole card is a link: show it as a block and keep normal text colour */
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.2s;
+}
+
+/* Lift the card slightly on hover so users can tell it is clickable */
+.a1_fe_job:hover,
+.a1_ui_ux_job:hover {
+  color: var(--ink);
+  transform: translateY(-4px);
 }
 
 .a1_type_job{
@@ -460,24 +482,17 @@ nav a[aria-current="page"] {
 }
 
 .a1_job_container {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3rem;
-
-    width: 80%;
-    max-width: 900px;
-    margin: 1.5rem auto;
-}
-
-.a1_fe_job,
-.a1_ui_ux_job {
-    width: 100%;
-    box-sizing: border-box;
-    margin: 0;
-    min-width: 0;
+  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4rem;
 }
 
 .a1_explore {
+  display: inline-block;
+  color: var(--brand);
   padding: 1rem;
   font-size: 1.25rem;
   font-weight: bold;
@@ -529,13 +544,53 @@ nav a[aria-current="page"] {
 .a1_how h2 {
   margin-top: 5rem;
   padding-top: 1.75rem;
-  border-top: 2px solid var(--) ;
+  border-top: 2px solid var(--ink);
   margin-bottom: 0.75rem;
 
 }
 
 .a1_how p {
   margin-top: 0;
+}
+
+/* Hiring process table (moved here from the inline <style> in index.php) */
+.a1_table_job_stage {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-collapse: collapse;
+}
+
+.a1_table_job_stage caption {
+  text-align: left;
+  font-weight: bold;
+  border: 1px solid var(--line-strong);
+  border-bottom: none;
+  padding: 0.5rem 1rem;
+  background-color: var(--paper-raised);
+}
+
+.a1_table_job_stage th,
+.a1_table_job_stage td {
+  border: 1px solid var(--line-strong);
+  padding: 0.5rem 1rem;
+}
+
+.a1_table_job_stage th {
+  text-align: left;
+  background-color: var(--paper-raised);
+}
+
+.a1_table_highlight {
+  background-color: var(--paper-raised);
+}
+
+.a1_table_job_stage tr:hover td {
+  background-color: var(--brand-tint);
+}
+
+.a1_table_job_stage tbody tr:last-child th,
+.a1_table_job_stage tbody tr:last-child td {
+  background-color: var(--paper-raised);
 }
 
 
@@ -1504,3 +1559,68 @@ nav a[aria-current="page"] {
 .manage-page main .manage-status button { padding-inline: 0.9rem; }
 
 .manage-empty { color: var(--ink-muted); }
+
+/* Overview: one card per status, each card links to that filtered list. */
+.manage-summary { margin-block: 1.5rem; }
+
+.manage-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.manage-stat a {
+  display: block;
+  padding: 1rem;
+  border: 1px solid var(--line-strong);
+  border-top: 6px solid var(--brand);
+  border-radius: 12px;
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.manage-stat a:hover { background: var(--brand-tint); }
+.manage-stat-new a { border-top-color: var(--accent); }
+.manage-stat-final a { border-top-color: var(--ink-muted); }
+
+.manage-stat-number {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+/* The per-job table is short, so it does not need the wide minimum. */
+.manage-page .manage-job-totals { min-width: 0; max-width: 28rem; }
+.manage-job-totals caption { text-align: left; font-weight: 700; padding-bottom: 0.5rem; }
+
+/* Full details of one EOI. */
+.manage-detail {
+  margin-block: 1.5rem;
+  padding: 1.25rem;
+  border: 2px solid var(--brand);
+  border-radius: 12px;
+  background: var(--paper-raised);
+}
+
+.manage-detail dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.manage-detail dt { font-weight: 700; }
+.manage-detail dd { margin: 0; overflow-wrap: anywhere; }
+
+.manage-page .manage-table tbody tr.manage-row-selected { background: var(--brand-tint); }
+
+@media (max-width: 600px) {
+  .manage-detail dl { grid-template-columns: 1fr; }
+  .manage-detail dd { margin-bottom: 0.5rem; }
+}
