@@ -24,6 +24,31 @@ function validJobReference(string $ref): bool
     return preg_match('/^[A-Za-z0-9]{5}$/', $ref) === 1;
 }
 
+/**
+ * Prepare, bind and run one query on the eoi table.
+ * Returns the executed statement, or null (and logs why) if any step failed,
+ * for example when the eoi table has not been imported yet.
+ */
+function runEoiQuery(mysqli $conn, string $sql, string $types = '', array $params = []): ?mysqli_stmt
+{
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        error_log('Manage query could not be prepared: ' . $conn->error);
+        return null;
+    }
+    if ($params) {
+        $stmt->bind_param($types, ...$params);
+    }
+    if (!$stmt->execute()) {
+        error_log('Manage query failed: ' . $stmt->error);
+        $stmt->close();
+        return null;
+    }
+    return $stmt;
+}
+
+$dbErrorMessage = 'The EOI table could not be read or changed. Check that the SQL file has been imported.';
+
 $message = '';
 $messageType = 'success';
 $confirmRef = '';
@@ -36,9 +61,9 @@ if ($conn === null) {
 }
 
 // ---------- Filter and sort values (GET) ----------
-$filterRef = strtoupper(cleanInput($_GET['job_reference'] ?? ''));
-$filterFirst = cleanInput($_GET['first_name'] ?? '');
-$filterLast = cleanInput($_GET['last_name'] ?? '');
+$filterRef = strtoupper(cleanText($_GET['job_reference'] ?? ''));
+$filterFirst = cleanText($_GET['first_name'] ?? '');
+$filterLast = cleanText($_GET['last_name'] ?? '');
 $sort = (isset($_GET['sort']) && is_string($_GET['sort']) && array_key_exists($_GET['sort'], $sortFields))
     ? $_GET['sort'] : 'EOInumber';
 $order = (($_GET['order'] ?? '') === 'desc') ? 'desc' : 'asc';
@@ -66,23 +91,26 @@ if ($conn !== null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $newStatus = (string)($_POST['status'] ?? '');
 
         if ($eoiNumber > 0 && in_array($newStatus, $statuses, true)) {
-            $stmt = $conn->prepare('UPDATE eoi SET status = ? WHERE EOInumber = ?');
-            $stmt->bind_param('si', $newStatus, $eoiNumber);
-            $stmt->execute();
-            if ($stmt->affected_rows > 0) {
+            $stmt = runEoiQuery($conn, 'UPDATE eoi SET status = ? WHERE EOInumber = ?', 'si', [$newStatus, $eoiNumber]);
+            if ($stmt === null) {
+                $message = $dbErrorMessage;
+                $messageType = 'error';
+            } elseif ($stmt->affected_rows > 0) {
                 $message = "EOI #$eoiNumber is now $newStatus.";
             } else {
                 $message = "No change: EOI #$eoiNumber was not found or is already $newStatus.";
                 $messageType = 'error';
             }
-            $stmt->close();
+            if ($stmt !== null) {
+                $stmt->close();
+            }
         } else {
             $message = 'Choose a valid EOI and status.';
             $messageType = 'error';
         }
 
     } elseif ($action === 'delete_request' || $action === 'delete_confirm') {
-        $ref = strtoupper(cleanInput($_POST['delete_reference'] ?? ''));
+        $ref = strtoupper(cleanText($_POST['delete_reference'] ?? ''));
 
         if (!validJobReference($ref)) {
             $message = 'Enter a job reference of exactly 5 letters or digits.';
@@ -90,14 +118,17 @@ if ($conn !== null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         } elseif ($action === 'delete_request') {
             // Step 1: count what would be deleted and ask for confirmation.
-            $stmt = $conn->prepare('SELECT COUNT(*) FROM eoi WHERE job_reference = ?');
-            $stmt->bind_param('s', $ref);
-            $stmt->execute();
-            $stmt->bind_result($confirmCount);
-            $stmt->fetch();
-            $stmt->close();
+            $stmt = runEoiQuery($conn, 'SELECT COUNT(*) FROM eoi WHERE job_reference = ?', 's', [$ref]);
+            if ($stmt !== null) {
+                $stmt->bind_result($confirmCount);
+                $stmt->fetch();
+                $stmt->close();
+            }
 
-            if ($confirmCount > 0) {
+            if ($stmt === null) {
+                $message = $dbErrorMessage;
+                $messageType = 'error';
+            } elseif ($confirmCount > 0) {
                 $confirmRef = $ref;
             } else {
                 $message = "There are no EOIs for job $ref, so nothing was deleted.";
@@ -106,12 +137,15 @@ if ($conn !== null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         } else {
             // Step 2: the manager confirmed, so delete and report the count.
-            $stmt = $conn->prepare('DELETE FROM eoi WHERE job_reference = ?');
-            $stmt->bind_param('s', $ref);
-            $stmt->execute();
-            $deleted = $stmt->affected_rows;
-            $stmt->close();
-            $message = "Deleted $deleted EOI" . ($deleted === 1 ? '' : 's') . " for job $ref.";
+            $stmt = runEoiQuery($conn, 'DELETE FROM eoi WHERE job_reference = ?', 's', [$ref]);
+            if ($stmt === null) {
+                $message = $dbErrorMessage;
+                $messageType = 'error';
+            } else {
+                $deleted = $stmt->affected_rows;
+                $stmt->close();
+                $message = "Deleted $deleted EOI" . ($deleted === 1 ? '' : 's') . " for job $ref.";
+            }
         }
     }
 }
@@ -148,20 +182,12 @@ if ($conn !== null) {
     // $sort and $order come from the allow-lists above, never straight from the user.
     $sql .= " ORDER BY $sort " . strtoupper($order) . ', EOInumber ASC';
 
-    $stmt = $conn->prepare($sql);
-    if ($stmt) {
-        if ($params) {
-            $stmt->bind_param($types, ...$params);
-        }
-        $stmt->execute();
-        $result = $stmt->get_result();
-        while ($row = $result->fetch_assoc()) {
-            $rows[] = $row;
-        }
+    $stmt = runEoiQuery($conn, $sql, $types, $params);
+    if ($stmt !== null) {
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
     } else {
-        error_log('Manage query failed: ' . $conn->error);
-        $message = 'The eoi table was not found. Import the SQL file first.';
+        $message = $dbErrorMessage;
         $messageType = 'error';
     }
     $conn->close();
@@ -194,7 +220,7 @@ $csrfToken = csrf_token();
     </div>
 
 <?php if ($message !== ''): ?>
-    <p class="manage-message manage-message-<?php echo $messageType; ?>" role="status"><?php echo safeOutput($message); ?></p>
+    <p class="manage-message manage-message-<?php echo $messageType; ?>" role="<?php echo $messageType === 'error' ? 'alert' : 'status'; ?>"><?php echo safeOutput($message); ?></p>
 <?php endif; ?>
 
 <?php if ($confirmRef !== ''): ?>

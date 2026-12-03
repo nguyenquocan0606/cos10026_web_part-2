@@ -1,15 +1,7 @@
 <?php
 require_once __DIR__ . '/functions.php';
 
-$conn = dbConnect();
-if (!$conn) {
-    die('Job listings are currently unavailable. Please try again later.');
-}
-
-$result = $conn->query('SELECT * FROM jobs ORDER BY job_reference');
-if (!$result) {
-    die('Could not retrieve jobs: ' . safeOutput($conn->error));
-}
+$jobs = fetchJobs();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -21,7 +13,7 @@ if (!$result) {
     <title>Careers at Edbridge | Job Opportunities</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Fraunces:opsz,wght@9..144,600&amp;display=swap">
     <link rel="stylesheet" href="styles/styles.css">
 </head>
 <body>
@@ -52,7 +44,7 @@ if (!$result) {
     </aside>
 
     <!-- Displaying job listings dynamically -->
-    <?php displayJobListings($result); ?>
+    <?php displayJobListings($jobs); ?>
 
     <!-- Research and References -->
     <section class="job-sources" aria-labelledby="sources-heading">
@@ -71,10 +63,5 @@ if (!$result) {
 </main>
 
 <?php include __DIR__ . '/footer.inc'; ?>
-
-<?php
-$result->free();
-$conn->close();
-?>
 </body>
 </html>
