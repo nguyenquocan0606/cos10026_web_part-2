@@ -446,12 +446,21 @@ nav a[aria-current="page"] {
 }
 
 .a1_job_container {
-  padding-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem;
+
+    width: 80%;
+    max-width: 900px;
+    margin: 1.5rem auto;
+}
+
+.a1_fe_job,
+.a1_ui_ux_job {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    min-width: 0;
 }
 
 .a1_explore {
