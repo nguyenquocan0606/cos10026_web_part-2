@@ -63,7 +63,7 @@
 body {
   margin: 0;
   background-color: var(--paper);
-  background-image: url("../img/hero-pattern-dark.svg");
+  background-image: url("images/hero-pattern-dark.svg");
   background-repeat: repeat;
   background-size: 160px 160px;
   color: var(--ink);
@@ -72,7 +72,7 @@ body {
 }
 
 :root:has(#theme-toggle:checked) body {
-  background-image: url("../img/hero-pattern.svg");
+  background-image: url("images/hero-pattern.svg");
 }
 
 h1, h2 { font-family: var(--font-display); font-weight: 600; }

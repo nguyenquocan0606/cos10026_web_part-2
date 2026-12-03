@@ -4,7 +4,7 @@
         <!-- Logo -->
         <a href="index.php" class="Edbridge">
             <span class="brand-logo">
-                <img src="img/logo.webp" alt="" width="1024" height="1024">
+                <img src="images/logo.webp" alt="" width="1024" height="1024">
             </span>
             <span>Edbridge</span>
         </a>

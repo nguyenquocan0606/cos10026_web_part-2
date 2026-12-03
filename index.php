@@ -35,7 +35,7 @@ if ($conn) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Fraunces:opsz,wght@9..144,600&amp;display=swap">
-  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/style.css">
 
   <style>
     .a1_table_job_stage {
@@ -88,7 +88,7 @@ if ($conn) {
         <div class="hero_content">
           <img
             class="a1_cover_img"
-            src="img/at_work.webp"
+            src="images/at_work.webp"
             alt="A team of people discussing together"
             width="720"
             height="481"

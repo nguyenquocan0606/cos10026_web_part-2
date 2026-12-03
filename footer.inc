@@ -4,7 +4,7 @@
       <div class="footer-columns">
         <div>
           <a href="index.php" class="Edbridge">
-            <span class="brand-logo"><img src="img/logo.webp" alt="" width="1024" height="1024" loading="lazy"></span>
+            <span class="brand-logo"><img src="images/logo.webp" alt="" width="1024" height="1024" loading="lazy"></span>
             <span>Edbridge</span>
           </a>
           <p class="footer-tagline">Learn a language. Open a world.</p>
@@ -33,7 +33,7 @@
 
       <section aria-labelledby="credits-heading">
         <h3 id="credits-heading">GenAI sources and credits</h3>
-        <p>Part 1: <a href="https://openai.com/codex/">OpenAI Codex</a> assisted with drafting and editing webpage content and CSS logo cropping. The <a href="img/logo.webp">Edbridge logo and brand intro video</a> were generated using Gemini Argon and supplied by the team.</p>
+        <p>Part 1: <a href="https://openai.com/codex/">OpenAI Codex</a> assisted with drafting and editing webpage content and CSS logo cropping. The <a href="images/logo.webp">Edbridge logo and brand intro video</a> were generated using Gemini Argon and supplied by the team.</p>
         <p>Part 2: <a href="https://www.anthropic.com/claude">Claude</a> (Anthropic) assisted with the CSRF protection on the login and manager forms. The AI output was later evaluated and tested before it was merged. Team details and task information were supplied by W3bb.</p>
       </section>
 
