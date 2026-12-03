@@ -76,12 +76,12 @@ if ($conn) {
       </div>
 
       <div class="about-video">
-        <video id="brand-intro" autoplay muted playsinline preload="metadata" poster="img/logo.webp" aria-label="Edbridge brand introduction">
+        <video id="brand-intro" autoplay muted playsinline preload="metadata" poster="images/logo.webp" aria-label="Edbridge brand introduction">
           <source src="media/video.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)">
           Your browser does not support embedded video.
           <a href="media/video.mp4">Download the video</a> to watch it.
         </video>
-        <img class="brand-intro-still" src="img/logo.webp" alt="Edbridge brand introduction" width="1024" height="1024">
+        <img class="brand-intro-still" src="images/logo.webp" alt="Edbridge brand introduction" width="1024" height="1024">
       </div>
     </div>
 
@@ -111,7 +111,7 @@ if ($conn) {
     <section aria-labelledby="photo-heading">
       <h2 id="photo-heading">Together as W3bb</h2>
       <figure class="group-photo">
-        <img src="img/group_photo.webp" alt="The four members of W3bb" width="1200" height="900" loading="lazy">
+        <img src="images/group_photo.webp" alt="The four members of W3bb" width="1200" height="900" loading="lazy">
         <figcaption>The W3bb team at work</figcaption>
       </figure>
     </section>

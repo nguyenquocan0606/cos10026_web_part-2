@@ -46,7 +46,7 @@ if ($conn) {
         <div class="hero_content">
           <img
             class="a1_cover_img"
-            src="img/at_work.webp"
+            src="images/at_work.webp"
             alt="A team of people discussing together"
             width="720"
             height="481"

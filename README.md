@@ -66,7 +66,8 @@ All four tables are merged into one file for submission: [`sql/cos10026_web.sql`
 ### Assets
 
 - `styles/styles.css`: shared and page-specific styling.
-- `img/`: logo, cover image, group photo and the background patterns used by the CSS.
+- `images/`: logo, cover image and group photo.
+- `styles/images/`: background patterns used by the CSS.
 - `media/video.mp4`: brand introduction video.
 
 ## Security

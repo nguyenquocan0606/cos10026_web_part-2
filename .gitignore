@@ -1,0 +1,3 @@
+# Personal editor settings (not part of the website)
+*.code-workspace
+.vscode/
