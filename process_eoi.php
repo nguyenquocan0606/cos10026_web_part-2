@@ -1,18 +1,27 @@
 <?php
-session_start();
+require_once __DIR__ . '/functions.php';
+startSession();
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     header('Location: apply.php');
     exit;
 }
 
-$clean = static function ($value) {
-    if (!is_scalar($value)) {
-        return '';
+/**
+ * Send the applicant back to the form with the error messages and what they
+ * typed, which apply.php reads from the session and shows again.
+ */
+function backToForm(array $errors, array $old, ?mysqli $mysqli = null): void
+{
+    $_SESSION['eoi_errors'] = $errors;
+    $_SESSION['eoi_old'] = $old;
+    if ($mysqli) {
+        $mysqli->close();
     }
+    header('Location: apply.php');
+    exit;
+}
 
-    return stripslashes(trim((string) $value));
-};
 $errors = [];
 $addError = static function ($field, $message) use (&$errors) {
     $errors[$field][] = $message;
@@ -34,14 +43,14 @@ $fieldNames = [
 ];
 $old = [];
 foreach ($fieldNames as $field) {
-    $old[$field] = $clean($_POST[$field] ?? '');
+    $old[$field] = cleanText($_POST[$field] ?? '');
 }
 
 $postedSkills = $_POST['skills'] ?? [];
 $old['skills'] = [];
 if (is_array($postedSkills)) {
     foreach ($postedSkills as $skill) {
-        $old['skills'][] = $clean($skill);
+        $old['skills'][] = cleanText($skill);
     }
 }
 
@@ -75,7 +84,7 @@ if (!preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $old['date_of_birth'], $dobPart
     }
 }
 
-if (!in_array($old['gender'], ['Male', 'Female', 'Other', 'Prefer not to say'], true)) {
+if (!in_array($old['gender'], EOI_GENDERS, true)) {
     $addError('gender', 'Please select a gender.');
 }
 if ($old['street_address'] === '' || strlen($old['street_address']) > 40) {
@@ -84,7 +93,7 @@ if ($old['street_address'] === '' || strlen($old['street_address']) > 40) {
 if ($old['suburb'] === '' || strlen($old['suburb']) > 40) {
     $addError('suburb', 'Suburb/town is required and must be at most 40 characters.');
 }
-if (!in_array($old['state'], ['VIC', 'NSW', 'QLD', 'NT', 'WA', 'SA', 'TAS', 'ACT'], true)) {
+if (!in_array($old['state'], EOI_STATES, true)) {
     $addError('state', 'Please select a valid state or territory.');
 }
 if (!preg_match('/^[0-9]{4}$/', $old['postcode'])) {
@@ -97,10 +106,9 @@ if (!preg_match('/^[0-9]{8,12}$/', $old['phone'])) {
     $addError('phone', 'Phone number must contain 8 to 12 digits.');
 }
 
-$allowedSkills = ['HTML', 'CSS', 'JavaScript', 'PHP', 'MySQL'];
 $validSkills = [];
 foreach ($old['skills'] as $skill) {
-    if (in_array($skill, $allowedSkills, true) && !in_array($skill, $validSkills, true)) {
+    if (in_array($skill, EOI_SKILLS, true) && !in_array($skill, $validSkills, true)) {
         $validSkills[] = $skill;
     }
 }
@@ -111,17 +119,9 @@ if (!$validSkills) {
 
 $mysqli = null;
 if (preg_match('/^[A-Z0-9]{5}$/', $old['job_reference'])) {
-    mysqli_report(MYSQLI_REPORT_OFF);
-    $mysqli = new mysqli('127.0.0.1', 'root', '', 'cos10026_web');
-    if ($mysqli->connect_error) {
-        error_log('EOI database connection failed: ' . $mysqli->connect_error);
+    $mysqli = dbConnect();
+    if (!$mysqli) {
         $addError('_form', 'The application database is unavailable. Please try again later.');
-        $mysqli = null;
-    } elseif (!$mysqli->set_charset('utf8mb4')) {
-        error_log('Could not set EOI database character set: ' . $mysqli->error);
-        $addError('_form', 'The application could not be processed. Please try again later.');
-        $mysqli->close();
-        $mysqli = null;
     } else {
         $jobQuery = $mysqli->prepare('SELECT job_reference FROM jobs WHERE job_reference = ?');
         if (!$jobQuery) {
@@ -144,14 +144,10 @@ if (preg_match('/^[A-Z0-9]{5}$/', $old['job_reference'])) {
 }
 
 if ($errors) {
-    $_SESSION['eoi_errors'] = $errors;
-    $_SESSION['eoi_old'] = $old;
-    if ($mysqli) {
-        $mysqli->close();
-    }
-    header('Location: apply.php');
-    exit;
+    backToForm($errors, $old, $mysqli);
 }
+
+$saveFailed = ['_form' => ['The application could not be saved. Please try again later.']];
 
 $createSql = "
 CREATE TABLE IF NOT EXISTS eoi (
@@ -179,13 +175,7 @@ CREATE TABLE IF NOT EXISTS eoi (
 
 if (!$mysqli->query($createSql)) {
     error_log('Could not create or verify EOI table: ' . $mysqli->error);
-    $_SESSION['eoi_errors'] = [
-        '_form' => ['The application could not be saved. Please try again later.'],
-    ];
-    $_SESSION['eoi_old'] = $old;
-    $mysqli->close();
-    header('Location: apply.php');
-    exit;
+    backToForm($saveFailed, $old, $mysqli);
 }
 
 $skillColumns = array_pad($validSkills, 5, null);
@@ -196,13 +186,7 @@ $insert = $mysqli->prepare(
 );
 if (!$insert) {
     error_log('Could not prepare EOI insert: ' . $mysqli->error);
-    $_SESSION['eoi_errors'] = [
-        '_form' => ['The application could not be saved. Please try again later.'],
-    ];
-    $_SESSION['eoi_old'] = $old;
-    $mysqli->close();
-    header('Location: apply.php');
-    exit;
+    backToForm($saveFailed, $old, $mysqli);
 }
 
 $insert->bind_param(
@@ -228,14 +212,8 @@ $insert->bind_param(
 
 if (!$insert->execute()) {
     error_log('Could not save EOI: ' . $insert->error);
-    $_SESSION['eoi_errors'] = [
-        '_form' => ['The application could not be saved. Please try again later.'],
-    ];
-    $_SESSION['eoi_old'] = $old;
     $insert->close();
-    $mysqli->close();
-    header('Location: apply.php');
-    exit;
+    backToForm($saveFailed, $old, $mysqli);
 }
 
 $eoiNumber = $insert->insert_id;
@@ -243,25 +221,30 @@ $insert->close();
 $mysqli->close();
 unset($_SESSION['eoi_errors'], $_SESSION['eoi_old']);
 
-$escape = static function ($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-};
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
   <title>Application Received | Edbridge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Fraunces:opsz,wght@9..144,600&amp;display=swap">
   <link rel="stylesheet" href="styles/styles.css">
 </head>
 <body class="apply-page">
+<?php include __DIR__ . '/header.inc'; ?>
+
   <main>
     <h1>Application received</h1>
     <p>Your Expression of Interest was submitted successfully.</p>
-    <p><strong>EOInumber:</strong> <?= $escape($eoiNumber) ?></p>
-    <p><strong>Street address:</strong> <?= $escape($old['street_address']) ?></p>
+    <p><strong>EOInumber:</strong> <?= safeOutput($eoiNumber) ?></p>
+    <p><strong>Street address:</strong> <?= safeOutput($old['street_address']) ?></p>
     <p><a href="apply.php">Submit another application</a></p>
   </main>
+
+<?php include __DIR__ . '/footer.inc'; ?>
 </body>
 </html>

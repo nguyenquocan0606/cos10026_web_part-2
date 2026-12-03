@@ -1,23 +1,21 @@
 <?php
-session_start();
+require_once __DIR__ . '/functions.php';
+startSession();
 
 $errors = $_SESSION['eoi_errors'] ?? [];
 $old = $_SESSION['eoi_old'] ?? [];
 unset($_SESSION['eoi_errors'], $_SESSION['eoi_old']);
 
-$escape = static function ($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$fieldValue = static function ($name) use ($old) {
+    return safeOutput($old[$name] ?? '');
 };
-$fieldValue = static function ($name) use ($old, $escape) {
-    return $escape($old[$name] ?? '');
-};
-$fieldError = static function ($name) use ($errors, $escape) {
+$fieldError = static function ($name) use ($errors) {
     if (empty($errors[$name])) {
         return '';
     }
 
     return '<span class="field-error" role="alert">' .
-        $escape(implode(' ', $errors[$name])) . '</span>';
+        safeOutput(implode(' ', $errors[$name])) . '</span>';
 };
 
 $selectedJob = $old['job_reference'] ?? ($_GET['job'] ?? '');
@@ -73,7 +71,7 @@ if (!is_string($selectedJob) || !preg_match('/^[A-Za-z0-9]{5}$/', $selectedJob))
         <ul>
           <?php foreach ($errors as $fieldErrors): ?>
             <?php foreach ($fieldErrors as $error): ?>
-              <li><?= $escape($error) ?></li>
+              <li><?= safeOutput($error) ?></li>
             <?php endforeach; ?>
           <?php endforeach; ?>
         </ul>
@@ -89,7 +87,7 @@ if (!is_string($selectedJob) || !preg_match('/^[A-Za-z0-9]{5}$/', $selectedJob))
           type="text"
           id="job_reference"
           name="job_reference"
-          value="<?= $escape($selectedJob) ?>"
+          value="<?= safeOutput($selectedJob) ?>"
           title="Enter exactly 5 alphanumeric characters."
           >
         <?= $fieldError('job_reference') ?>
@@ -146,25 +144,12 @@ if (!is_string($selectedJob) || !preg_match('/^[A-Za-z0-9]{5}$/', $selectedJob))
         <legend>Gender:</legend>
 
         <div class="choice-group">
-          <label for="gender_male">
-            <input type="radio" id="gender_male" name="gender" value="Male" <?= (($old['gender'] ?? '') === 'Male') ? 'checked' : '' ?>>
-            Male
-          </label>
-
-          <label for="gender_female">
-            <input type="radio" id="gender_female" name="gender" value="Female" <?= (($old['gender'] ?? '') === 'Female') ? 'checked' : '' ?>>
-            Female
-          </label>
-
-          <label for="gender_other">
-            <input type="radio" id="gender_other" name="gender" value="Other" <?= (($old['gender'] ?? '') === 'Other') ? 'checked' : '' ?>>
-            Other
-          </label>
-
-          <label for="gender_prefer_not">
-            <input type="radio" id="gender_prefer_not" name="gender" value="Prefer not to say" <?= (($old['gender'] ?? '') === 'Prefer not to say') ? 'checked' : '' ?>>
-            Prefer not to say
-          </label>
+          <?php foreach (EOI_GENDERS as $id => $gender): ?>
+            <label for="gender_<?= $id ?>">
+              <input type="radio" id="gender_<?= $id ?>" name="gender" value="<?= $gender ?>" <?= (($old['gender'] ?? '') === $gender) ? 'checked' : '' ?>>
+              <?= $gender ?>
+            </label>
+          <?php endforeach; ?>
         </div>
         <?= $fieldError('gender') ?>
       </fieldset>
@@ -200,7 +185,7 @@ if (!is_string($selectedJob) || !preg_match('/^[A-Za-z0-9]{5}$/', $selectedJob))
         <label for="state">State:</label>
         <select id="state" name="state" autocomplete="address-level1">
           <option value="">Select a state or territory</option>
-          <?php foreach (['VIC', 'NSW', 'QLD', 'NT', 'WA', 'SA', 'TAS', 'ACT'] as $stateOption): ?>
+          <?php foreach (EOI_STATES as $stateOption): ?>
             <option value="<?= $stateOption ?>" <?= (($old['state'] ?? '') === $stateOption) ? 'selected' : '' ?>><?= $stateOption ?></option>
           <?php endforeach; ?>
         </select>
@@ -257,30 +242,12 @@ if (!is_string($selectedJob) || !preg_match('/^[A-Za-z0-9]{5}$/', $selectedJob))
         <p id="skills-hint" style="font-size: 0.95rem;">Select at least one skill.</p>
 
         <div class="choice-group">
-          <label for="skill_html">
-            <input type="checkbox" id="skill_html" name="skills[]" value="HTML" <?= in_array('HTML', $old['skills'] ?? [], true) ? 'checked' : '' ?>>
-            HTML
-          </label>
-
-          <label for="skill_css">
-            <input type="checkbox" id="skill_css" name="skills[]" value="CSS" <?= in_array('CSS', $old['skills'] ?? [], true) ? 'checked' : '' ?>>
-            CSS
-          </label>
-
-          <label for="skill_javascript">
-            <input type="checkbox" id="skill_javascript" name="skills[]" value="JavaScript" <?= in_array('JavaScript', $old['skills'] ?? [], true) ? 'checked' : '' ?>>
-            JavaScript
-          </label>
-
-          <label for="skill_php">
-            <input type="checkbox" id="skill_php" name="skills[]" value="PHP" <?= in_array('PHP', $old['skills'] ?? [], true) ? 'checked' : '' ?>>
-            PHP
-          </label>
-
-          <label for="skill_mysql">
-            <input type="checkbox" id="skill_mysql" name="skills[]" value="MySQL" <?= in_array('MySQL', $old['skills'] ?? [], true) ? 'checked' : '' ?>>
-            MySQL
-          </label>
+          <?php foreach (EOI_SKILLS as $id => $skill): ?>
+            <label for="skill_<?= $id ?>">
+              <input type="checkbox" id="skill_<?= $id ?>" name="skills[]" value="<?= $skill ?>" <?= in_array($skill, $old['skills'] ?? [], true) ? 'checked' : '' ?>>
+              <?= $skill ?>
+            </label>
+          <?php endforeach; ?>
         </div>
         <?= $fieldError('skills') ?>
       </fieldset>

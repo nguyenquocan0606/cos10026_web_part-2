@@ -150,7 +150,7 @@ if ($conn) {
 
     <section aria-labelledby="schedule-heading">
       <h2 id="schedule-heading">Our Part 2 task schedule</h2>
-      <p id="schedule-help">Part 2 turns the static site into a PHP and MySQL application. Each row groups the Jira tasks for one part of the work; statuses reflect the work merged on GitHub by 27 November 2026.</p>
+      <p id="schedule-help">Part 2 turns the static site into a PHP and MySQL application. Each row groups the Jira tasks for one part of the work; statuses reflect the work merged on GitHub by 3 December 2026.</p>
       <div class="table-scroll" role="region" aria-labelledby="schedule-heading" aria-describedby="schedule-help" tabindex="0">
         <table class="task-schedule">
           <caption>W3bb Part 2 task plan</caption>
@@ -159,7 +159,7 @@ if ($conn) {
               <th scope="col">Phase</th>
               <th scope="col">Task</th>
               <th scope="col">Team member</th>
-              <th scope="col">Status on 27 Nov</th>
+              <th scope="col">Status on 3 Dec</th>
             </tr>
           </thead>
           <tbody>
@@ -179,7 +179,7 @@ if ($conn) {
               <th scope="row">1. Shared parts</th>
               <td>settings.php, shared functions, header, navigation and footer includes; convert pages to PHP (KH-1 to KH-7)</td>
               <td>Nguyen Quoc An</td>
-              <td>Done</td>
+              <td>In progress</td>
             </tr>
             <tr>
               <th scope="row">2. Apply and EOI</th>
@@ -221,7 +221,7 @@ if ($conn) {
               <th scope="row">6. Test and submit</th>
               <td>README, GenAI credits and final Part 2 contributions (NOP-6, ABT-8)</td>
               <td>Tran Trung Tin</td>
-              <td>To do</td>
+              <td>Done</td>
             </tr>
             <tr>
               <th scope="row">6. Test and submit</th>

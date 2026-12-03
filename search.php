@@ -1,47 +1,9 @@
 <?php
-require_once './settings.php';
-require_once './functions.php';
+require_once __DIR__ . '/functions.php';
 
-$conn = new mysqli($host, $user, $pwd, $sql_db);
-if ($conn->connect_error) {
-    die('Database connection failed: ' . htmlspecialchars($conn->connect_error, ENT_QUOTES, 'UTF-8'));
-}
-$conn->set_charset('utf8mb4');
-
-// Store user's input
-if (isset($_GET['q']) && is_string($_GET['q'])) {
-    $searchTerm = trim($_GET['q']);
-} else {
-    $searchTerm = '';
-}
-
-// Retreive all jobs if search bar empty
-if ($searchTerm === '') {
-    $result = $conn->query('SELECT * FROM jobs ORDER BY job_reference');
-    if (!$result) {
-        die('Search failed: ' . htmlspecialchars($conn->error, ENT_QUOTES, 'UTF-8'));
-    }
-} else {
-    // Treat apostrophes, percent signs and underscores as ordinary search characters
-    // The ! character is used as the LIKE escape character
-    $literalTerm = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $searchTerm);
-    $searchValue = '%' . $literalTerm . '%';
-
-    $sql = "SELECT * FROM jobs
-            WHERE job_reference LIKE ? ESCAPE '!'
-               OR title LIKE ? ESCAPE '!'
-               OR description LIKE ? ESCAPE '!'
-            ORDER BY job_reference";
-
-    $stmt = $conn->prepare($sql);
-    if (!$stmt) {
-        die('Search query could not be prepared: ' . htmlspecialchars($conn->error, ENT_QUOTES, 'UTF-8'));
-    }
-
-    $stmt->bind_param('sss', $searchValue, $searchValue, $searchValue);
-    $stmt->execute();
-    $result = $stmt->get_result();
-}
+// The search term from the header search bar; an empty search shows every job.
+$searchTerm = (isset($_GET['q']) && is_string($_GET['q'])) ? trim($_GET['q']) : '';
+$jobs = fetchJobs($searchTerm);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -52,7 +14,7 @@ if ($searchTerm === '') {
     <title>Search Jobs | Edbridge</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Fraunces:opsz,wght@9..144,600&amp;display=swap">
     <link rel="stylesheet" href="styles/styles.css">
 </head>
 <body>
@@ -65,22 +27,14 @@ if ($searchTerm === '') {
         <?php if ($searchTerm === ''): ?>
             <p>Showing all available positions. Enter a job reference, title or description in the search box above.</p>
         <?php else: ?>
-            <p>Search results for: <strong><?php echo jobEscape($searchTerm); ?></strong></p>
+            <p>Search results for: <strong><?php echo safeOutput($searchTerm); ?></strong></p>
         <?php endif; ?>
     </section>
 
     <!-- Display job listings dynamically -->
-    <?php displayJobListings($result); ?>
+    <?php displayJobListings($jobs); ?>
 </main>
 
 <?php include __DIR__ . '/footer.inc'; ?>
-
-<?php
-$result->free();
-if (isset($stmt) && $stmt instanceof mysqli_stmt) {
-    $stmt->close();
-}
-$conn->close();
-?>
 </body>
 </html>

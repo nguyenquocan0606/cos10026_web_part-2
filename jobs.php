@@ -1,7 +1,6 @@
 
 <?php
-require_once './settings.php';
-require_once './functions.php';
+require_once __DIR__ . '/functions.php';
 
 // Connect to the database.
 $conn = new mysqli($host, $user, $pwd, $sql_db);
@@ -225,6 +224,7 @@ foreach ([
         $paginationParams[$key] = $value;
     }
 }
+$jobs = fetchJobs();
 ?>
 
 <!DOCTYPE html>
@@ -243,6 +243,7 @@ foreach ([
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
 
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Fraunces:opsz,wght@9..144,600&amp;display=swap">
     <link rel="stylesheet" href="styles/styles.css">
 </head>
 
@@ -337,6 +338,22 @@ foreach ([
         <?php include __DIR__ . '/job-pagination.php'; ?>
 
     </section>
+    <!-- Sidebar -->
+    <aside class="jobs-aside" aria-labelledby="inclusive-workplace">
+        <h2 id="inclusive-workplace">Learning should include everyone</h2>
+        <p>Edbridge welcomes applications from Aboriginal and Torres Strait Islander peoples and people from diverse backgrounds. We aim to create inclusive digital learning experiences and a respectful workplace.</p>
+        <h3>Before you apply</h3>
+        <ol>
+            <li>Read the job description.</li>
+            <li>Check the essential requirements.</li>
+            <li>Note the five-character job reference.</li>
+            <li>Complete the application form.</li>
+        </ol>
+        <p><a href="apply.php">Continue to apply</a></p>
+    </aside>
+
+    <!-- Displaying job listings dynamically -->
+    <?php displayJobListings($jobs); ?>
 
     <!-- Research and References -->
     <section class="job-sources" aria-labelledby="sources-heading">

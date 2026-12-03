@@ -1,13 +1,7 @@
 <?php
 /**
- * Shared job-listing functions for jobs.php, search.php and index.php.
+ * Shared job-listing functions for jobs.php and search.php, and the helpers every page uses.
  */
-
-/** Escape database values before placing them in HTML. */
-function jobEscape($value): string
-{
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-}
 
 /**
  * Convert the three text-list database fields into individual HTML list items.
@@ -34,60 +28,85 @@ function displayJobListItems($value): void
         if (is_scalar($item)) {
             $item = trim((string)$item);
             if ($item !== '') {
-                echo '<li>' . jobEscape($item) . '</li>';
+                echo '<li>' . safeOutput($item) . '</li>';
             }
         }
     }
 }
 
 /**
- * Display jobs from a mysqli result.
- * Set $compact to true for the smaller job cards on the homepage.
- * The detailed listing is shared by jobs.php and search.php.
+ * Load jobs for jobs.php and search.php, ordered by job reference.
+ * With a search term, only jobs whose reference, title or description contains it.
+ * Returns the rows, or null (and logs why) when the database cannot be read.
  */
-function displayJobListings(mysqli_result $jobs, bool $compact = false): void
+function fetchJobs(string $term = ''): ?array
 {
-    if ($jobs->num_rows === 0) {
-        if ($compact) {
-            echo '<p class="no-jobs">No current positions are available.</p>';
-        } else {
-            echo '<p class="job-listing">No jobs found. Please try another search.</p>';
+    $conn = dbConnect();
+    if ($conn === null) {
+        return null;
+    }
+
+    $sql = 'SELECT * FROM jobs';
+    $params = [];
+    if ($term !== '') {
+        // Treat %, _ and ! as ordinary characters: ! is the LIKE escape character.
+        $pattern = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term) . '%';
+        $sql .= " WHERE job_reference LIKE ? ESCAPE '!'
+                     OR title LIKE ? ESCAPE '!'
+                     OR description LIKE ? ESCAPE '!'";
+        $params = [$pattern, $pattern, $pattern];
+    }
+    $sql .= ' ORDER BY job_reference';
+
+    $jobs = null;
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        error_log('Job query could not be prepared: ' . $conn->error);
+    } else {
+        if ($params) {
+            $stmt->bind_param('sss', ...$params);
         }
+        if ($stmt->execute()) {
+            $jobs = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        } else {
+            error_log('Job query failed: ' . $stmt->error);
+        }
+        $stmt->close();
+    }
+    $conn->close();
+    return $jobs;
+}
+
+/**
+ * Print the detailed job listings shared by jobs.php and search.php.
+ * $jobs is the result of fetchJobs(); null means the database could not be read.
+ */
+function displayJobListings(?array $jobs): void
+{
+    if ($jobs === null) {
+        echo '<p class="job-listing">Job listings are currently unavailable. Please try again later.</p>';
+        return;
+    }
+    if (!$jobs) {
+        echo '<p class="job-listing">No jobs found. Please try another search.</p>';
         return;
     }
 
-    while ($job = $jobs->fetch_assoc()) {
+    foreach ($jobs as $job) {
         $reference = (string)($job['job_reference'] ?? '');
         $title = (string)($job['title'] ?? 'Untitled position');
         $category = (string)($job['category'] ?? '');
         $tagline = (string)($job['tagline'] ?? '');
         $description = (string)($job['description'] ?? '');
-        $safeReference = jobEscape($reference);
-        $safeTitle = jobEscape($title);
-        $safeCategory = jobEscape($category);
-        $safeTagline = jobEscape($tagline);
-        $safeDescription = jobEscape($description);
+        $safeReference = safeOutput($reference);
+        $safeTitle = safeOutput($title);
+        $safeCategory = safeOutput($category);
+        $safeTagline = safeOutput($tagline);
+        $safeDescription = safeOutput($description);
         $jobId = 'job-' . preg_replace('/[^A-Za-z0-9_-]/', '-', $reference);
-        $safeJobId = jobEscape($jobId);
+        $safeJobId = safeOutput($jobId);
         $applyUrl = 'apply.php?job=' . rawurlencode($reference);
-        $safeApplyUrl = jobEscape($applyUrl);
-
-        if ($compact) {
-            echo '<article class="job-card" id="' . $safeJobId . '">';
-            echo '<p class="job-reference">JOB REFERENCE: ' . $safeReference . '</p>';
-            if ($category !== '') {
-                echo '<p class="job-category">' . $safeCategory . '</p>';
-            }
-            echo '<h3><a href="jobs.php#' . $safeJobId . '">' . $safeTitle . '</a></h3>';
-            if ($tagline !== '') {
-                echo '<p>' . $safeTagline . '</p>';
-            } elseif ($description !== '') {
-                echo '<p>' . $safeDescription . '</p>';
-            }
-            echo '<p class="job-card-action"><a href="' . $safeApplyUrl . '">Apply for this role</a></p>';
-            echo '</article>';
-            continue;
-        }
+        $safeApplyUrl = safeOutput($applyUrl);
 
         $salaryMin = (float)($job['salary_min'] ?? 0);
         $salaryMax = (float)($job['salary_max'] ?? 0);
@@ -110,11 +129,11 @@ function displayJobListings(mysqli_result $jobs, bool $compact = false): void
         echo '<h3 id="' . $safeJobId . '-details">Role details</h3>';
         echo '<dl class="job-details">';
         echo '<dt>Salary</dt><dd>AUD $' . number_format($salaryMin) . '–$' . number_format($salaryMax) . ' per year</dd>';
-        echo '<dt>Experience level</dt><dd>' . jobEscape($job['experience_level'] ?? '') . '</dd>';
-        echo '<dt>Reports to</dt><dd>' . jobEscape($job['reports_to'] ?? '') . '</dd>';
-        echo '<dt>Employment type</dt><dd>' . jobEscape($job['employment_type'] ?? '') . '</dd>';
-        echo '<dt>Work arrangement</dt><dd>' . jobEscape($job['work_arrangement'] ?? '') . '</dd>';
-        echo '<dt>Location</dt><dd>' . jobEscape($job['location'] ?? '') . '</dd>';
+        echo '<dt>Experience level</dt><dd>' . safeOutput($job['experience_level'] ?? '') . '</dd>';
+        echo '<dt>Reports to</dt><dd>' . safeOutput($job['reports_to'] ?? '') . '</dd>';
+        echo '<dt>Employment type</dt><dd>' . safeOutput($job['employment_type'] ?? '') . '</dd>';
+        echo '<dt>Work arrangement</dt><dd>' . safeOutput($job['work_arrangement'] ?? '') . '</dd>';
+        echo '<dt>Location</dt><dd>' . safeOutput($job['location'] ?? '') . '</dd>';
         echo '</dl></section>';
 
         echo '<section aria-labelledby="' . $safeJobId . '-duties">';
@@ -160,15 +179,22 @@ function dbConnect(): ?mysqli
     return $conn;
 }
 
-/** Clean one value typed by the user: trim, stripslashes, htmlspecialchars. */
-function cleanInput($value): string
+/**
+ * Clean one value typed by the user: trim and stripslashes.
+ * Use this before validating or saving; escape later with safeOutput().
+ */
+function cleanText($value): string
 {
     if (!is_scalar($value)) {
         return '';
     }
-    $value = trim((string)$value);
-    $value = stripslashes($value);
-    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+    return stripslashes(trim((string)$value));
+}
+
+/** Clean one value typed by the user and make it HTML-safe: trim, stripslashes, htmlspecialchars. */
+function cleanInput($value): string
+{
+    return safeOutput(cleanText($value));
 }
 
 /** Make any value safe to print inside HTML. */
@@ -176,3 +202,38 @@ function safeOutput($value): string
 {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
+
+/**
+ * Start the session with the same cookie settings on every page that uses it
+ * (apply.php, process_eoi.php and the login pages through auth.php).
+ */
+function startSession(): void
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_set_cookie_params([
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        session_start();
+    }
+}
+
+/*
+ * Choices on the application form. apply.php builds the form from these lists
+ * and process_eoi.php only accepts these values, so the two always match.
+ * Keys are used in the HTML ids (gender_male, skill_html, ...).
+ */
+const EOI_GENDERS = [
+    'male'       => 'Male',
+    'female'     => 'Female',
+    'other'      => 'Other',
+    'prefer_not' => 'Prefer not to say',
+];
+const EOI_STATES = ['VIC', 'NSW', 'QLD', 'NT', 'WA', 'SA', 'TAS', 'ACT'];
+const EOI_SKILLS = [
+    'html'       => 'HTML',
+    'css'        => 'CSS',
+    'javascript' => 'JavaScript',
+    'php'        => 'PHP',
+    'mysql'      => 'MySQL',
+];
