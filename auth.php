@@ -9,6 +9,10 @@ const LOGIN_LOCK_MINUTES = 5;
 const SESSION_USER_ID  = 'manager_id';
 const SESSION_USERNAME = 'manager_username';
 
+// A manager who does nothing for this long is logged out automatically,
+// so a forgotten session on a shared computer cannot be reused.
+const SESSION_TIMEOUT_MINUTES = 15;
+const SESSION_LAST_ACTIVITY   = 'last_activity';
 
 
 /** True when a manager is logged in. */
@@ -17,13 +21,26 @@ function is_logged_in(): bool
     return isset($_SESSION[SESSION_USER_ID]);
 }
 
-/** Send visitors who are not logged in to the login page. */
+/**
+ * Send visitors who are not logged in to the login page.
+ * Also logs the manager out after SESSION_TIMEOUT_MINUTES without any activity.
+ */
 function require_login(): void
 {
     if (!is_logged_in()) {
         header('Location: login.php');
         exit;
     }
+
+    $lastActivity = (int)($_SESSION[SESSION_LAST_ACTIVITY] ?? 0);
+    if (time() - $lastActivity > SESSION_TIMEOUT_MINUTES * 60) {
+        logout();
+        header('Location: login.php?timeout=1');
+        exit;
+    }
+
+    // Still active: restart the timer on every protected page load.
+    $_SESSION[SESSION_LAST_ACTIVITY] = time();
 }
 
 /** A per-session token that the login form must send back (blocks cross-site form posts). */
@@ -75,6 +92,7 @@ function attempt_login(string $username, string $password): string
         session_regenerate_id(true);
         $_SESSION[SESSION_USER_ID] = $outcome['user_id'];
         $_SESSION[SESSION_USERNAME] = $outcome['username'];
+        $_SESSION[SESSION_LAST_ACTIVITY] = time();
     }
     return $outcome['result'];
 }
