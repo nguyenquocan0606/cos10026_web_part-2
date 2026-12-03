@@ -686,10 +686,12 @@ nav a[aria-current="page"] {
   margin-top: 0.5rem;
   font-size: clamp(2rem, 4vw, 3rem);
   line-height: 1.2;
+  width: 72%
 }
 
 .jobs-intro p {
   line-height: 1.8;
+  width: 72%
 }
 
 .jobs-apply-link,
@@ -730,6 +732,7 @@ nav a[aria-current="page"] {
   border-radius: 14px;
   background-color: var(--paper-raised);
   display: flow-root;
+  width: 72%
 }
 
 .job-listing h2 {
