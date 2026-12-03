@@ -69,7 +69,7 @@ try {
 
     .a1_table_job_stage th {
       text-align: left;
-      background-color: var(--col-strong);
+      background-color: var(--paper-raised);
     }
 
     .a1_table_highlight {

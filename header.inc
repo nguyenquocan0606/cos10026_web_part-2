@@ -14,7 +14,7 @@
         <label class="theme-switch">
             <input type="checkbox" id="theme-toggle">
             <span class="slider"></span>
-            Light Mode
+            Dark Mode
         </label>
 
         <!-- Search form -->

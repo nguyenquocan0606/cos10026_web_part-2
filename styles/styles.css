@@ -1,47 +1,61 @@
 
 :root {
-  /* Color */
-    --paper: #141a17;
-    --paper-raised: #1c2420;
-    --paper-sunk: #232d28;
-    --ink: #efe9dd;
-    --ink-muted: #a9b1ab;
-    --line: #2f3a34;
-    --line-strong: #76827a;
-    --brand: #7cc7a4;
-    --brand-strong: #9ad6b9;
-    --brand-tint: #1e3a2e;
-    --on-brand: #10241b;
-    --accent: #f08a6e;
-    --accent-text: #f4a38c;
-    --on-sun: #b3b1ae;
-    --focus: #f4a38c;
-    --col-strong: #232d28;
-  /* Fonts */
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-  --font-normal: 'Times New Roman', Times, serif;
+    /* Light theme */
+    --paper: #F2F4F7;
+    --paper-raised: #FFFFFF;
+    --paper-sunk: #E7EBF1;
+
+    --ink: #202735;
+    --ink-muted: #687386;
+
+    --line: #DCE1E8;
+    --line-strong: #AAB4C2;
+
+    /* Primary */
+    --brand: #283244;
+    --brand-strong: #1D2635;
+    --brand-tint: #E4E8EF;
+    --on-brand: #FFFFFF;
+
+    /* Neutral accents */
+    --accent: #64748B;
+    --accent-text: #3E4A5C;
+    --on-sun: #202735;
+    --focus: #526783;
+
+    --col-strong: #E7EBF1;
+
+    /* Fonts */
+    --font-display: "Fraunces", Georgia, serif;
+    --font-sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --font-normal: 'Times New Roman', Times, serif;
 }
 
-/* Dark theme */
-  :root:has(#theme-toggle:checked) {
-  --paper: #fbf7ef;
-  --paper-raised: #fffdf8;
-  --paper-sunk: #ebe2b3;
-  --ink: #1f2a24;
-  --ink-muted: #55605a;
-  --line: #e2d8c6;
-  --line-strong: #b4a78f;
-  --brand: #1f5c46;
-  --brand-strong: #174837;
-  --brand-tint: #dcebe3;
-  --on-brand: #ffffff;
-  --accent: #e8704f;
-  --accent-text: #a83e26;
-  --on-sun: #1f2a24;
-  --focus: #a83e26;
-  --col-strong: #f3ecdf;
-  }
+
+/* Dark theme - Neutral Black & White */
+:root:has(#theme-toggle:checked) {
+    --paper: #111111;
+    --paper-raised: #1A1A1A;
+    --paper-sunk: #242424;
+
+    --ink: #F0F2F5;
+    --ink-muted: #ADB3BC
+    --line: #383838;
+    --line-strong: #666666;
+
+    /* Primary */
+    --brand: #F0F2F5;
+    --brand-strong: #DEE2E8;
+    --brand-tint: #292929;
+    --on-brand: #111111;
+
+    /* Neutral accents */
+    --accent: #D5DAE1;
+    --accent-text: #F0F2F5;
+    --on-sun: #111111;
+    --focus: #DCE1E8;
+}
+
 
 /* Shared page foundations and themed background. */
 * { box-sizing: border-box; }
@@ -515,7 +529,7 @@ nav a[aria-current="page"] {
 .a1_how h2 {
   margin-top: 5rem;
   padding-top: 1.75rem;
-  border-top: 2px solid var(--ink) ;
+  border-top: 2px solid var(--) ;
   margin-bottom: 0.75rem;
 
 }
