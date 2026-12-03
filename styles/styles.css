@@ -947,12 +947,6 @@ nav a[aria-current="page"] {
   background-color: var(--brand-tint);
 }
 
-/* -----------------------------------------------------
-   RESPONSIVE LAYOUT
------------------------------------------------------ */
-
-
-
 /* Job Listing Pagination */
 
 .job-results-page-info {

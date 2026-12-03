@@ -135,8 +135,6 @@ if ($category !== '') {
 }
 
 // Filter by salary range.
-// A job is included when its salary range overlaps
-// with the salary range selected by the user.
 if ($salaryMin !== null) {
     $conditions[] = "salary_max >= ?";
     $params[] = $salaryMin;
@@ -187,7 +185,7 @@ $page = (ctype_digit($pageInput) && (int)$pageInput > 0)
 $page = min($page, $totalPages);
 $offset = ($page - 1) * $jobsPerPage;
 
-// LIMIT and OFFSET are safe here because they are calculated as integers above.
+// Limit & Offset
 $sql = "SELECT * FROM jobs" . $whereSql .
        " ORDER BY job_reference ASC" .
        " LIMIT " . (int)$jobsPerPage .
@@ -254,7 +252,7 @@ foreach ([
 
 <main class="jobs-page">
 
-    <!-- Introduction and existing inclusive-workplace aside -->
+    <!-- Aside -->
     <div class="jobs-intro-layout">
 
         <section class="jobs-intro" aria-labelledby="jobs-heading">
@@ -314,128 +312,8 @@ foreach ([
 
     </div>
 
-    <!-- Full-width filter panel above the job listings -->
-    <section class="job-filter-section" aria-labelledby="filter-heading">
-
-        <div class="job-filter-heading">
-            <p class="jobs-eyebrow">FIND YOUR OPPORTUNITY</p>
-            <h2 id="filter-heading">Find the right role for you</h2>
-            <p>
-                Search by keyword or narrow the results using employment type,
-                location, category and salary range.
-            </p>
-        </div>
-
-        <form action="jobs.php" method="get" class="job-filter-form">
-
-            <!-- Keyword search -->
-            <div class="jobs-filter-field filter-keyword">
-                <label for="filter-q">Keyword</label>
-                <input
-                    type="search"
-                    id="filter-q"
-                    name="q"
-                    value="<?php echo jobEscape($searchTerm); ?>"
-                    placeholder="Job title, skills or keywords..."
-                >
-            </div>
-
-            <!-- Employment type -->
-            <div class="jobs-filter-field">
-                <label for="employment-type">Employment type</label>
-                <select id="employment-type" name="employment_type">
-                    <option value="">All employment types</option>
-                    <?php foreach ($employmentOptions as $option) { ?>
-                        <option
-                            value="<?php echo jobEscape($option); ?>"
-                            <?php echo $employmentType === $option ? 'selected' : ''; ?>
-                        >
-                            <?php echo jobEscape($option); ?>
-                        </option>
-                    <?php } ?>
-                </select>
-            </div>
-
-            <!-- Location -->
-            <div class="jobs-filter-field">
-                <label for="job-location">Location</label>
-                <select id="job-location" name="location">
-                    <option value="">All locations</option>
-                    <?php foreach ($locationOptions as $option) { ?>
-                        <option
-                            value="<?php echo jobEscape($option); ?>"
-                            <?php echo $location === $option ? 'selected' : ''; ?>
-                        >
-                            <?php echo jobEscape($option); ?>
-                        </option>
-                    <?php } ?>
-                </select>
-            </div>
-
-            <!-- Job category -->
-            <div class="jobs-filter-field">
-                <label for="job-category">Job category</label>
-                <select id="job-category" name="category">
-                    <option value="">All categories</option>
-                    <?php foreach ($categoryOptions as $option) { ?>
-                        <option
-                            value="<?php echo jobEscape($option); ?>"
-                            <?php echo $category === $option ? 'selected' : ''; ?>
-                        >
-                            <?php echo jobEscape($option); ?>
-                        </option>
-                    <?php } ?>
-                </select>
-            </div>
-
-            <!-- Salary range -->
-            <fieldset class="jobs-salary-group">
-                <legend>Salary range (AUD/year)</legend>
-                <div class="jobs-salary-fields">
-                    <div class="jobs-filter-field">
-                        <label for="salary-min">Minimum</label>
-                        <input
-                            type="number"
-                            id="salary-min"
-                            name="salary_min"
-                            min="0"
-                            step="1000"
-                            value="<?php echo jobEscape($salaryMinInput); ?>"
-                            placeholder="50000"
-                        >
-                    </div>
-                    <div class="jobs-filter-field">
-                        <label for="salary-max">Maximum</label>
-                        <input
-                            type="number"
-                            id="salary-max"
-                            name="salary_max"
-                            min="0"
-                            step="1000"
-                            value="<?php echo jobEscape($salaryMaxInput); ?>"
-                            placeholder="100000"
-                        >
-                    </div>
-                </div>
-            </fieldset>
-
-            <?php if ($salaryError !== '') { ?>
-                <p class="jobs-filter-error" role="alert">
-                    <?php echo jobEscape($salaryError); ?>
-                </p>
-            <?php } ?>
-
-            <div class="jobs-filter-actions">
-                <button type="submit" class="jobs-filter-apply">
-                    Apply filters
-                </button>
-                <a href="jobs.php" class="jobs-filter-clear">
-                    Clear all filters
-                </a>
-            </div>
-
-        </form>
-    </section>
+    <!-- Filter panel -->
+    <?php include __DIR__ . '/job-filter.php'; ?>
 
     <!-- Search results -->
     <section class="job-results" aria-labelledby="results-heading">
@@ -456,77 +334,7 @@ foreach ([
 
         <?php displayJobListings($result); ?>
 
-        <?php if ($totalPages > 1) { ?>
-            <nav class="job-pagination" aria-label="Job listing pages">
-                <ul class="job-pagination-list">
-
-                    <?php if ($page > 1) { ?>
-                        <li>
-                            <a class="job-page-link job-page-previous"
-                               href="<?php echo jobEscape('jobs.php?' . http_build_query(array_merge($paginationParams, ['page' => $page - 1]))); ?>"
-                               rel="prev">
-                                Previous
-                            </a>
-                        </li>
-                    <?php } ?>
-
-                    <?php
-                    $startPage = max(1, $page - 2);
-                    $endPage = min($totalPages, $page + 2);
-                    ?>
-
-                    <?php if ($startPage > 1) { ?>
-                        <li>
-                            <a class="job-page-link"
-                               href="<?php echo jobEscape('jobs.php?' . http_build_query(array_merge($paginationParams, ['page' => 1]))); ?>">
-                                1
-                            </a>
-                        </li>
-                        <?php if ($startPage > 2) { ?>
-                            <li class="job-page-ellipsis" aria-hidden="true">&hellip;</li>
-                        <?php } ?>
-                    <?php } ?>
-
-                    <?php for ($pageNumber = $startPage; $pageNumber <= $endPage; $pageNumber++) { ?>
-                        <li>
-                            <?php if ($pageNumber === $page) { ?>
-                                <span class="job-page-link is-current" aria-current="page">
-                                    <?php echo $pageNumber; ?>
-                                </span>
-                            <?php } else { ?>
-                                <a class="job-page-link"
-                                   href="<?php echo jobEscape('jobs.php?' . http_build_query(array_merge($paginationParams, ['page' => $pageNumber]))); ?>">
-                                    <?php echo $pageNumber; ?>
-                                </a>
-                            <?php } ?>
-                        </li>
-                    <?php } ?>
-
-                    <?php if ($endPage < $totalPages) { ?>
-                        <?php if ($endPage < $totalPages - 1) { ?>
-                            <li class="job-page-ellipsis" aria-hidden="true">&hellip;</li>
-                        <?php } ?>
-                        <li>
-                            <a class="job-page-link"
-                               href="<?php echo jobEscape('jobs.php?' . http_build_query(array_merge($paginationParams, ['page' => $totalPages]))); ?>">
-                                <?php echo $totalPages; ?>
-                            </a>
-                        </li>
-                    <?php } ?>
-
-                    <?php if ($page < $totalPages) { ?>
-                        <li>
-                            <a class="job-page-link job-page-next"
-                               href="<?php echo jobEscape('jobs.php?' . http_build_query(array_merge($paginationParams, ['page' => $page + 1]))); ?>"
-                               rel="next">
-                                Next
-                            </a>
-                        </li>
-                    <?php } ?>
-
-                </ul>
-            </nav>
-        <?php } ?>
+        <?php include __DIR__ . '/job-pagination.php'; ?>
 
     </section>
 
